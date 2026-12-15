@@ -1820,8 +1820,10 @@ table tbody tr:hover {
 
   <title>BCNB-SMS</title>
   <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.45.4/dist/umd/supabase.min.js"></script>
-  <script src="js/config.js?v=202612142016"></script>
-  <script src="js/sms-api.js?v=202612142016"></script>
+  <script src="js/config.js?v=202612150946"></script>
+  <script src="js/sms-api.js?v=202612150946"></script>
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/qrcode-generator/1.4.4/qrcode.min.js"></script>
+  <script src="js/sms-qr.js?v=202612150946"></script>
 
 </head>
 
@@ -2048,6 +2050,7 @@ table tbody tr:hover {
         <nav class="px-3 py-2 bg-white rounded shadow-sm">
   <i class="ri-menu-line sidebar-toggle me-3 d-block d-md-none"></i>
   <h5 class="text-gradient fw-bold mb-0 me-auto" id="textSystemThai"></h5>
+  <button type="button" class="btn btn-sm theme-toggle me-2" onclick="openQrScanner()" title="สแกน QR Code วัสดุ" aria-label="สแกน QR Code"><i class="fa-solid fa-qrcode"></i><span class="d-none d-sm-inline"> สแกน</span></button>
   <button type="button" class="btn btn-sm theme-toggle me-2" id="themeToggle" onclick="toggleTheme()" title="โหมดมืด" aria-label="สลับโหมดมืด/สว่าง"><i class="ri-moon-line"></i></button>
   <div class="profile dropdown" data-bs-target="#proFileSettingModal" data-bs-toggle="modal">
     <div class="d-flex align-items-center cursor-pointer">
@@ -2509,7 +2512,7 @@ const viewOrderDetails = (codeID) => {
         <div class="col-md-6 text-center">
           <img src="${getSearchMaterial(item.materialID)?.picture || ''}" alt="รูปภาพวัสดุ" class="product-image rounded" style="max-width: 60%; object-fit: cover;">
           <div>
-            <svg class="barcode-svg" id="showbarcode-${item.materialID}" style="height: 25px;"></svg>
+            <div class="d-inline-block mt-1" data-qr="${item.materialID}" data-qr-size="56" role="button" title="ดูยอดคงเหลือ" onclick='smsQr.openItem("${item.materialID}")'></div>
           </div>
         </div>
         <div class="col-md-6">
@@ -2524,13 +2527,7 @@ const viewOrderDetails = (codeID) => {
     `;
     container.innerHTML += html;
 
-    setTimeout(() => {
-      JsBarcode(`#showbarcode-${item.materialID}`, item.materialID, {
-        format: "CODE128",
-        displayValue: false,
-        height: 25
-      });
-    }, 10);
+    setTimeout(() => { if (window.smsQr) smsQr.renderAll(container); }, 10);
   });
 
   $('#detailMaterialModal').modal('show');
@@ -3003,7 +3000,7 @@ const downloadOrder = async (orderID) => {
               <div style="font-size: 14px;">คงคลัง: <small style="font-size: 14px;">${item[3]} ${item[4]}</small> มูลค่า: <small style="font-size: 14px;">${totalValue.toFixed(2)} บาท</small></div>
               <div style="font-size: 14px;">จำนวน (max): <small style="font-size: 14px;">${item[7]} <i class="fa-solid fa-circle-arrow-up fa-lg" style="color: var(--bs-green);"></i></small> จำนวน (min): <small style="font-size: 14px;">${item[6]} <i class="fa-solid fa-circle-arrow-down fa-lg" style="color: var(--bs-red);"></i></small></div>
               <div class="d-flex justify-content-center mt-1">
-                <svg id="${barcodeId}" style="height: 40px;"></svg>
+                <div class="sms-qr-mini" data-qr="${item[0]}" data-qr-size="64" title="QR Code — กดเพื่อดูยอดคงเหลือ/เบิก" role="button" onclick='smsQr.openItem("${item[0]}")'></div>
               </div>
               <div class="d-flex justify-content-center mt-1">
                 <div class="btn-wrapper d-flex w-100 gap-2">
@@ -3037,20 +3034,7 @@ const downloadOrder = async (orderID) => {
 
     productContainer.appendChild(rowContainer);
 
-    paginatedData.forEach((item) => {
-      const barcodeId = `barcode_${item[0]}`;
-      const barcodeElement = document.getElementById(barcodeId);
-
-      if (barcodeElement) {
-        JsBarcode(barcodeElement, item[0], {
-          format: "CODE128",
-          lineColor: "#000",
-          width: 2,
-          height: 30,
-          displayValue: false
-        });
-      }
-    });
+    if (window.smsQr) smsQr.renderAll(productContainer);   // [QR] แทนบาร์โค้ดเดิม
 
     renderPageMaterial(totalRows);
   };
@@ -3504,13 +3488,12 @@ const downloadOrder = async (orderID) => {
     <button class="btn ${buttonClass} w-100" onclick='${buttonAction}' ${disabled}>${buttonText}</button>
   `;
 
-    JsBarcode("#detailMaterialBarcode", item[0], {
-      format: "CODE128",
-      lineColor: "#000",
-      width: 2,
-      height: 30,
-      displayValue: false
-    });
+    // [QR] แทนบาร์โค้ดเดิม + ปุ่มพิมพ์ป้าย
+    const qrBox = document.getElementById("detailMaterialBarcode");
+    if (qrBox && window.smsQr) {
+      qrBox.innerHTML = `<div class="d-flex flex-column align-items-center gap-1">${smsQr.img(item[0], 110, 3)}
+        <button type="button" class="btn btn-sm clear-button" onclick='smsQr.printLabels(["${item[0]}"])'><i class="fa-solid fa-print"></i> พิมพ์ป้าย QR</button></div>`;
+    }
   };
 
   const saveMaterial = () => {
@@ -5639,10 +5622,10 @@ const downloadOrder = async (orderID) => {
               <a type="button" class="nav-link custom-nav-link" onclick="openUpdateStockModal('selected')">📝 ปรับสต็อกที่เลือก </a>
             </li>
             <li class="nav-item">
-              <a type="button" class="nav-link custom-nav-link" onclick="printAllBarcodes()">🖨️ พิมพ์บาร์โค้ดทั้งหมด </a>
+              <a type="button" class="nav-link custom-nav-link" onclick="printAllBarcodes()">🖨️ พิมพ์ป้าย QR ทั้งหมด </a>
             </li>
             <li class="nav-item">
-              <a type="button" class="nav-link custom-nav-link"  onclick="printSelectedBarcodes()">🖨️ พิมพ์บาร์โค้ดที่เลือก </a>
+              <a type="button" class="nav-link custom-nav-link"  onclick="printSelectedBarcodes()">🖨️ พิมพ์ป้าย QR ที่เลือก </a>
             </li>
           </ul>
         </div>
@@ -5924,190 +5907,49 @@ const updateSelectedCodes = () => {
   });
 };
 
+// [QR] ป้าย QR Code ประจำรายการ (แทนบาร์โค้ดเดิม) — previewDataBarcode = [[แถววัสดุ, จำนวนป้าย], ...]
 let previewDataBarcode = [];
 
-const printAllBarcodes = () => {
+const openQrLabelPreview = (rowsToPrint) => {
   const qty = parseInt(document.getElementById('barcodeQtyAll').value) || 1;
-
-  previewDataBarcode = allDataMaterial.map(item => [...item, qty]);
-
+  previewDataBarcode = rowsToPrint.map(item => [item, qty]);
   $('#barcodePreviewModal').modal('show');
   setTimeout(() => renderBarcodePreview(), 300);
-}
+};
+
+const printAllBarcodes = () => openQrLabelPreview(allDataMaterial);
 
 const printSelectedBarcodes = () => {
   updateSelectedCodes();
-
   const selectedCodes = Array.from(selectedMaterialCodes);
-  const qty = parseInt(document.getElementById('barcodeQtyAll').value) || 1;
-
-  previewDataBarcode = allDataMaterial
-    .filter(item => selectedCodes.includes(item[0]))
-    .map(item => [...item, qty]);
-
-  if (previewDataBarcode.length === 0) {
-    createToast("⚠️ กรุณาเลือกรายการที่ต้องการพิมพ์บาร์โค้ด", 0);
+  const rowsToPrint = allDataMaterial.filter(item => selectedCodes.includes(item[0]));
+  if (rowsToPrint.length === 0) {
+    createToast("⚠️ กรุณาเลือกรายการที่ต้องการพิมพ์ป้าย QR", 0);
     return;
   }
-
-  $('#barcodePreviewModal').modal('show');
-  setTimeout(() => renderBarcodePreview(), 300);
+  openQrLabelPreview(rowsToPrint);
 };
 
 const updateAllQty = () => {
   const value = parseInt(document.getElementById('barcodeQtyAll').value);
   if (!isNaN(value) && value > 0) {
-    previewDataBarcode = previewDataBarcode.map(item => {
-      item[14] = value;
-      return item;
-    });
+    previewDataBarcode = previewDataBarcode.map(p => [p[0], value]);
     renderBarcodePreview();
   }
-}
+};
 
 const renderBarcodePreview = () => {
-  const col = parseInt(document.getElementById('barcodeColumnCount').value);
-  const showName = document.getElementById('showName').checked;
-  const showPrice = document.getElementById('showPrice').checked;
-  const showBarcode = document.getElementById('showBarcode').checked;
-
+  const col = parseInt(document.getElementById('barcodeColumnCount').value) || 3;
   const container = document.getElementById('barcodePreviewContainer');
-  container.innerHTML = '';
-
-  const widthPercent = (100 / col) - 2;
-
-  previewDataBarcode.forEach(item => {
-    const amount = parseInt(item[14]) || 1;
-
-    for (let i = 0; i < amount; i++) {
-    const div = document.createElement('div');
-    div.className = 'barcode-item text-center p-2';
-    div.style.width = `calc(${widthPercent}% - 1rem)`;
-    div.style.boxSizing = "border-box";
-    div.style.border = "1px dashed #999";
-    div.style.pageBreakInside = "avoid";
-
-      let innerHTML = "";
-
-      if (showName) {
-        innerHTML += `<div style="font-size: 14px;"><strong>${item[0]}</strong> - ${item[2]}</div>`;
-      }
-
-      if (showBarcode) {
-        innerHTML += `<svg id="barcode_preview_${item[0]}_${i}"></svg>`;
-      }
-
-      if (showPrice) {
-        innerHTML += `<div style="font-size: 13px;">ราคา ${item[5]} บาท</div>`;
-      }
-
-      div.innerHTML = innerHTML;
-      container.appendChild(div);
-
-      if (showBarcode) {
-        JsBarcode(`#barcode_preview_${item[0]}_${i}`, item[0], {
-          format: "CODE128",
-          lineColor: "#000",
-          width: 2,
-          height: 50,
-          displayValue: false
-        });
-      }
-    }
-  });
-}
+  const total = previewDataBarcode.reduce((n, p) => n + (parseInt(p[1]) || 1), 0);
+  const info = document.getElementById('qrLabelCount');
+  if (info) info.textContent = `${previewDataBarcode.length} รายการ · ${total} ป้าย`;
+  smsQr.renderPreview(container, previewDataBarcode, col);
+};
 
 const printBarcodes = () => {
   const col = parseInt(document.getElementById('barcodeColumnCount').value) || 3;
-  const itemsPerRow = col;
-  const itemsPerPage = itemsPerRow * 8;
-
-  const container = document.getElementById('barcodePreviewContainer');
-  const items = [...container.querySelectorAll('.barcode-item')];
-
-  items.forEach(item => {
-    const svg = item.querySelector('svg');
-    if (svg) {
-      const svgData = new XMLSerializer().serializeToString(svg);
-      const canvas = document.createElement('canvas');
-      const ctx = canvas.getContext('2d');
-      const img = new Image();
-      img.onload = () => {
-        canvas.width = img.width;
-        canvas.height = img.height;
-        ctx.drawImage(img, 0, 0);
-        const imgTag = document.createElement('img');
-        imgTag.src = canvas.toDataURL('image/png');
-        svg.replaceWith(imgTag);
-      };
-      img.src = 'data:image/svg+xml;base64,' + btoa(unescape(encodeURIComponent(svgData)));
-    }
-  });
-
-  const iframe = document.createElement('iframe');
-  iframe.style.position = 'absolute';
-  iframe.style.top = '-9999px';
-  document.body.appendChild(iframe);
-
-  iframe.onload = () => {
-    const doc = iframe.contentWindow.document;
-    doc.open();
-    doc.write(`
-      <html>
-      <head>
-        <title>Print</title>
-        <style>
-          @page { size: A4; margin: 10mm; }
-          body { font-family: 'Sarabun', sans-serif; padding: 0; margin: 0; }
-          .page-break { page-break-after: always; }
-          .grid {
-            display: grid;
-            grid-template-columns: repeat(${col}, 1fr);
-            gap: 10px;
-            margin-bottom: 10px;
-          }
-          .barcode-item {
-            border: 1px dashed #999;
-            text-align: center;
-            padding: 8px;
-            font-size: 13px;
-            page-break-inside: avoid;
-          }
-          img { max-width: 100%; height: auto; }
-          .print-page {
-            page-break-after: always;
-            break-after: always;
-          }
-        </style>
-      </head>
-      <body>
-    `);
-
-    let pageItemCount = 0;
-    doc.write('<div class="print-page"><div class="grid">');
-
-    items.forEach((el, idx) => {
-      doc.write(`<div class="barcode-item">${el.innerHTML}</div>`);
-      pageItemCount++;
-
-      if (pageItemCount >= itemsPerPage && idx < items.length - 1) {
-        doc.write('</div></div>');
-        doc.write('<div class="print-page"><div class="grid">');
-        pageItemCount = 0;
-      }
-    });
-
-    doc.write('</div></div>');
-    doc.close();
-
-    setTimeout(() => {
-      iframe.contentWindow.focus();
-      iframe.contentWindow.print();
-      setTimeout(() => document.body.removeChild(iframe), 1000);
-    }, 500);
-  };
-
-  iframe.src = 'about:blank';
+  smsQr.printLabels(previewDataBarcode, col);
 };
 
 document.addEventListener('DOMContentLoaded', (ev) => {
@@ -7314,7 +7156,7 @@ const getSearchMaterial = (codeID) => {
     <div class="modal-content">
       <div class="modal-body p-4">
         <div class="d-flex justify-content-between align-items-center mb-1">
-          <h5 class="text-center mt-2" style="color: var(--bs-blue); font-weight: bold;">🖨️ พรีวิวบาร์โค้ดวัสดุ</h5>
+          <h5 class="text-center mt-2" style="color: var(--bs-blue); font-weight: bold;">🖨️ พิมพ์ป้าย QR Code วัสดุ <small class="text-muted fw-normal" style="font-size:13px" id="qrLabelCount"></small></h5>
           <button type="button" class="btn close-button" data-bs-dismiss="modal">
             <i class="fa-solid fa-xmark"></i>
           </button>
@@ -7325,9 +7167,9 @@ const getSearchMaterial = (codeID) => {
               <label for="barcodeColumnCount" class="form-label mb-0">🧩 จำนวนคอลัมน์:</label>
               <select id="barcodeColumnCount" class="form-select form-select-sm" style="width: auto;"
                 onchange="renderBarcodePreview()">
+                <option value="1">1</option>
                 <option value="2">2</option>
                 <option value="3" selected>3</option>
-                <option value="4">4</option>
               </select>
             </div>
             <div class="d-flex align-items-center gap-2">
@@ -7337,21 +7179,21 @@ const getSearchMaterial = (codeID) => {
             </div>
             <div class="form-check form-check-inline mb-0">
               <input class="form-check-input" type="checkbox" id="showName" checked onchange="renderBarcodePreview()">
-              <label class="form-check-label" for="showName">ชื่อสินค้า</label>
+              <label class="form-check-label" for="showName">ชื่อรายการ</label>
             </div>
             <div class="form-check form-check-inline mb-0">
-              <input class="form-check-input" type="checkbox" id="showPrice" checked onchange="renderBarcodePreview()">
+              <input class="form-check-input" type="checkbox" id="showPrice" onchange="renderBarcodePreview()">
               <label class="form-check-label" for="showPrice">ราคา</label>
             </div>
             <div class="form-check form-check-inline mb-0">
-              <input class="form-check-input" type="checkbox" id="showBarcode" checked
+              <input class="form-check-input" type="checkbox" id="showLocation" checked
                 onchange="renderBarcodePreview()">
-              <label class="form-check-label" for="showBarcode">บาร์โค้ด</label>
+              <label class="form-check-label" for="showLocation">ที่เก็บ</label>
             </div>
           </div>
 
           <div class="mt-2 mt-md-0">
-            <button class="btn save-button" onclick="printBarcodes()">🖨️ พิมพ์บาร์โค้ด</button>
+            <button class="btn save-button" onclick="printBarcodes()">🖨️ พิมพ์ป้าย QR</button>
           </div>
         </div>
         <div id="barcodePreviewContainer" class="d-flex flex-wrap justify-content-center gap-2"></div>
@@ -7458,7 +7300,7 @@ const getSearchMaterial = (codeID) => {
             <img id="detailMaterialImage" src="" alt="รูปภาพวัสดุ" class="product-image rounded"
               style="max-width: 100%; object-fit: cover;">
             <div class="mt-2">
-              <svg id="detailMaterialBarcode" style="height: 40px;"></svg>
+              <div id="detailMaterialBarcode" class="d-flex justify-content-center"></div>
             </div>
           </div>
           <div class="col-md-6">
@@ -7849,14 +7691,8 @@ const getSearchMaterial = (codeID) => {
     }
   };
 
-  const handleScannedQRCode = (code) => {
-    const matchedItem = allDataMaterial.find(item => item[0] === code);
-    if (!matchedItem) {
-      createToast(`❌ ไม่พบรหัสวัสดุ "${code}"`, 0);
-    } else {
-      addCartMaterial(code);
-    }
-  };
+  // [QR] สแกนแล้วเปิดหน้าต่างรายการ (ชื่อ ยอดคงเหลือล่าสุด เลือกจำนวน เบิกได้ทันที) — อ่านได้ทั้ง QR ใหม่และรหัส/บาร์โค้ดเดิม
+  const handleScannedQRCode = (code) => smsQr.handleScan(code);
 
   document.addEventListener('DOMContentLoaded', () => {
     const qrModal = document.getElementById('qrScannerModal');
@@ -8339,8 +8175,7 @@ const getSearchMaterial = (codeID) => {
 <script src="//cdn.jsdelivr.net/npm/sweetalert2@11"></script>
 <script
     src="https://cdn.jsdelivr.net/npm/gasparesganga-jquery-loading-overlay@2.1.7/dist/loadingoverlay.min.js"></script>
-<!-- jsbarcode -->
-<script src="https://cdn.jsdelivr.net/npm/jsbarcode@3.11.5/dist/JsBarcode.all.min.js"></script>
+<!-- [QR] ป้าย/สแกน QR Code วัสดุ ดู js/sms-qr.js -->
 <!-- qrcode -->
 <script src="https://unpkg.com/html5-qrcode"></script>
 <!-- apexcharts -->

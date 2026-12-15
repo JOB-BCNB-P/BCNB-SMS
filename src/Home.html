@@ -448,7 +448,7 @@ const viewOrderDetails = (codeID) => {
         <div class="col-md-6 text-center">
           <img src="${getSearchMaterial(item.materialID)?.picture || ''}" alt="รูปภาพวัสดุ" class="product-image rounded" style="max-width: 60%; object-fit: cover;">
           <div>
-            <svg class="barcode-svg" id="showbarcode-${item.materialID}" style="height: 25px;"></svg>
+            <div class="d-inline-block mt-1" data-qr="${item.materialID}" data-qr-size="56" role="button" title="ดูยอดคงเหลือ" onclick='smsQr.openItem("${item.materialID}")'></div>
           </div>
         </div>
         <div class="col-md-6">
@@ -463,13 +463,7 @@ const viewOrderDetails = (codeID) => {
     `;
     container.innerHTML += html;
 
-    setTimeout(() => {
-      JsBarcode(`#showbarcode-${item.materialID}`, item.materialID, {
-        format: "CODE128",
-        displayValue: false,
-        height: 25
-      });
-    }, 10);
+    setTimeout(() => { if (window.smsQr) smsQr.renderAll(container); }, 10);
   });
 
   $('#detailMaterialModal').modal('show');

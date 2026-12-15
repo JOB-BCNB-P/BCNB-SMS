@@ -143,14 +143,8 @@
     }
   };
 
-  const handleScannedQRCode = (code) => {
-    const matchedItem = allDataMaterial.find(item => item[0] === code);
-    if (!matchedItem) {
-      createToast(`❌ ไม่พบรหัสวัสดุ "${code}"`, 0);
-    } else {
-      addCartMaterial(code);
-    }
-  };
+  // [QR] สแกนแล้วเปิดหน้าต่างรายการ (ชื่อ ยอดคงเหลือล่าสุด เลือกจำนวน เบิกได้ทันที) — อ่านได้ทั้ง QR ใหม่และรหัส/บาร์โค้ดเดิม
+  const handleScannedQRCode = (code) => smsQr.handleScan(code);
 
   document.addEventListener('DOMContentLoaded', () => {
     const qrModal = document.getElementById('qrScannerModal');

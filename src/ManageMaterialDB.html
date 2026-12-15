@@ -11,10 +11,10 @@
               <a type="button" class="nav-link custom-nav-link" onclick="openUpdateStockModal('selected')">📝 ปรับสต็อกที่เลือก </a>
             </li>
             <li class="nav-item">
-              <a type="button" class="nav-link custom-nav-link" onclick="printAllBarcodes()">🖨️ พิมพ์บาร์โค้ดทั้งหมด </a>
+              <a type="button" class="nav-link custom-nav-link" onclick="printAllBarcodes()">🖨️ พิมพ์ป้าย QR ทั้งหมด </a>
             </li>
             <li class="nav-item">
-              <a type="button" class="nav-link custom-nav-link"  onclick="printSelectedBarcodes()">🖨️ พิมพ์บาร์โค้ดที่เลือก </a>
+              <a type="button" class="nav-link custom-nav-link"  onclick="printSelectedBarcodes()">🖨️ พิมพ์ป้าย QR ที่เลือก </a>
             </li>
           </ul>
         </div>
@@ -296,190 +296,49 @@ const updateSelectedCodes = () => {
   });
 };
 
+// [QR] ป้าย QR Code ประจำรายการ (แทนบาร์โค้ดเดิม) — previewDataBarcode = [[แถววัสดุ, จำนวนป้าย], ...]
 let previewDataBarcode = [];
 
-const printAllBarcodes = () => {
+const openQrLabelPreview = (rowsToPrint) => {
   const qty = parseInt(document.getElementById('barcodeQtyAll').value) || 1;
-
-  previewDataBarcode = allDataMaterial.map(item => [...item, qty]);
-
+  previewDataBarcode = rowsToPrint.map(item => [item, qty]);
   $('#barcodePreviewModal').modal('show');
   setTimeout(() => renderBarcodePreview(), 300);
-}
+};
+
+const printAllBarcodes = () => openQrLabelPreview(allDataMaterial);
 
 const printSelectedBarcodes = () => {
   updateSelectedCodes();
-
   const selectedCodes = Array.from(selectedMaterialCodes);
-  const qty = parseInt(document.getElementById('barcodeQtyAll').value) || 1;
-
-  previewDataBarcode = allDataMaterial
-    .filter(item => selectedCodes.includes(item[0]))
-    .map(item => [...item, qty]);
-
-  if (previewDataBarcode.length === 0) {
-    createToast("⚠️ กรุณาเลือกรายการที่ต้องการพิมพ์บาร์โค้ด", 0);
+  const rowsToPrint = allDataMaterial.filter(item => selectedCodes.includes(item[0]));
+  if (rowsToPrint.length === 0) {
+    createToast("⚠️ กรุณาเลือกรายการที่ต้องการพิมพ์ป้าย QR", 0);
     return;
   }
-
-  $('#barcodePreviewModal').modal('show');
-  setTimeout(() => renderBarcodePreview(), 300);
+  openQrLabelPreview(rowsToPrint);
 };
 
 const updateAllQty = () => {
   const value = parseInt(document.getElementById('barcodeQtyAll').value);
   if (!isNaN(value) && value > 0) {
-    previewDataBarcode = previewDataBarcode.map(item => {
-      item[14] = value;
-      return item;
-    });
+    previewDataBarcode = previewDataBarcode.map(p => [p[0], value]);
     renderBarcodePreview();
   }
-}
+};
 
 const renderBarcodePreview = () => {
-  const col = parseInt(document.getElementById('barcodeColumnCount').value);
-  const showName = document.getElementById('showName').checked;
-  const showPrice = document.getElementById('showPrice').checked;
-  const showBarcode = document.getElementById('showBarcode').checked;
-
+  const col = parseInt(document.getElementById('barcodeColumnCount').value) || 3;
   const container = document.getElementById('barcodePreviewContainer');
-  container.innerHTML = '';
-
-  const widthPercent = (100 / col) - 2;
-
-  previewDataBarcode.forEach(item => {
-    const amount = parseInt(item[14]) || 1;
-
-    for (let i = 0; i < amount; i++) {
-    const div = document.createElement('div');
-    div.className = 'barcode-item text-center p-2';
-    div.style.width = `calc(${widthPercent}% - 1rem)`;
-    div.style.boxSizing = "border-box";
-    div.style.border = "1px dashed #999";
-    div.style.pageBreakInside = "avoid";
-
-      let innerHTML = "";
-
-      if (showName) {
-        innerHTML += `<div style="font-size: 14px;"><strong>${item[0]}</strong> - ${item[2]}</div>`;
-      }
-
-      if (showBarcode) {
-        innerHTML += `<svg id="barcode_preview_${item[0]}_${i}"></svg>`;
-      }
-
-      if (showPrice) {
-        innerHTML += `<div style="font-size: 13px;">ราคา ${item[5]} บาท</div>`;
-      }
-
-      div.innerHTML = innerHTML;
-      container.appendChild(div);
-
-      if (showBarcode) {
-        JsBarcode(`#barcode_preview_${item[0]}_${i}`, item[0], {
-          format: "CODE128",
-          lineColor: "#000",
-          width: 2,
-          height: 50,
-          displayValue: false
-        });
-      }
-    }
-  });
-}
+  const total = previewDataBarcode.reduce((n, p) => n + (parseInt(p[1]) || 1), 0);
+  const info = document.getElementById('qrLabelCount');
+  if (info) info.textContent = `${previewDataBarcode.length} รายการ · ${total} ป้าย`;
+  smsQr.renderPreview(container, previewDataBarcode, col);
+};
 
 const printBarcodes = () => {
   const col = parseInt(document.getElementById('barcodeColumnCount').value) || 3;
-  const itemsPerRow = col;
-  const itemsPerPage = itemsPerRow * 8;
-
-  const container = document.getElementById('barcodePreviewContainer');
-  const items = [...container.querySelectorAll('.barcode-item')];
-
-  items.forEach(item => {
-    const svg = item.querySelector('svg');
-    if (svg) {
-      const svgData = new XMLSerializer().serializeToString(svg);
-      const canvas = document.createElement('canvas');
-      const ctx = canvas.getContext('2d');
-      const img = new Image();
-      img.onload = () => {
-        canvas.width = img.width;
-        canvas.height = img.height;
-        ctx.drawImage(img, 0, 0);
-        const imgTag = document.createElement('img');
-        imgTag.src = canvas.toDataURL('image/png');
-        svg.replaceWith(imgTag);
-      };
-      img.src = 'data:image/svg+xml;base64,' + btoa(unescape(encodeURIComponent(svgData)));
-    }
-  });
-
-  const iframe = document.createElement('iframe');
-  iframe.style.position = 'absolute';
-  iframe.style.top = '-9999px';
-  document.body.appendChild(iframe);
-
-  iframe.onload = () => {
-    const doc = iframe.contentWindow.document;
-    doc.open();
-    doc.write(`
-      <html>
-      <head>
-        <title>Print</title>
-        <style>
-          @page { size: A4; margin: 10mm; }
-          body { font-family: 'Sarabun', sans-serif; padding: 0; margin: 0; }
-          .page-break { page-break-after: always; }
-          .grid {
-            display: grid;
-            grid-template-columns: repeat(${col}, 1fr);
-            gap: 10px;
-            margin-bottom: 10px;
-          }
-          .barcode-item {
-            border: 1px dashed #999;
-            text-align: center;
-            padding: 8px;
-            font-size: 13px;
-            page-break-inside: avoid;
-          }
-          img { max-width: 100%; height: auto; }
-          .print-page {
-            page-break-after: always;
-            break-after: always;
-          }
-        </style>
-      </head>
-      <body>
-    `);
-
-    let pageItemCount = 0;
-    doc.write('<div class="print-page"><div class="grid">');
-
-    items.forEach((el, idx) => {
-      doc.write(`<div class="barcode-item">${el.innerHTML}</div>`);
-      pageItemCount++;
-
-      if (pageItemCount >= itemsPerPage && idx < items.length - 1) {
-        doc.write('</div></div>');
-        doc.write('<div class="print-page"><div class="grid">');
-        pageItemCount = 0;
-      }
-    });
-
-    doc.write('</div></div>');
-    doc.close();
-
-    setTimeout(() => {
-      iframe.contentWindow.focus();
-      iframe.contentWindow.print();
-      setTimeout(() => document.body.removeChild(iframe), 1000);
-    }, 500);
-  };
-
-  iframe.src = 'about:blank';
+  smsQr.printLabels(previewDataBarcode, col);
 };
 
 document.addEventListener('DOMContentLoaded', (ev) => {

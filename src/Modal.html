@@ -420,7 +420,7 @@
     <div class="modal-content">
       <div class="modal-body p-4">
         <div class="d-flex justify-content-between align-items-center mb-1">
-          <h5 class="text-center mt-2" style="color: var(--bs-blue); font-weight: bold;">🖨️ พรีวิวบาร์โค้ดวัสดุ</h5>
+          <h5 class="text-center mt-2" style="color: var(--bs-blue); font-weight: bold;">🖨️ พิมพ์ป้าย QR Code วัสดุ <small class="text-muted fw-normal" style="font-size:13px" id="qrLabelCount"></small></h5>
           <button type="button" class="btn close-button" data-bs-dismiss="modal">
             <i class="fa-solid fa-xmark"></i>
           </button>
@@ -431,9 +431,9 @@
               <label for="barcodeColumnCount" class="form-label mb-0">🧩 จำนวนคอลัมน์:</label>
               <select id="barcodeColumnCount" class="form-select form-select-sm" style="width: auto;"
                 onchange="renderBarcodePreview()">
+                <option value="1">1</option>
                 <option value="2">2</option>
                 <option value="3" selected>3</option>
-                <option value="4">4</option>
               </select>
             </div>
             <div class="d-flex align-items-center gap-2">
@@ -443,21 +443,21 @@
             </div>
             <div class="form-check form-check-inline mb-0">
               <input class="form-check-input" type="checkbox" id="showName" checked onchange="renderBarcodePreview()">
-              <label class="form-check-label" for="showName">ชื่อสินค้า</label>
+              <label class="form-check-label" for="showName">ชื่อรายการ</label>
             </div>
             <div class="form-check form-check-inline mb-0">
-              <input class="form-check-input" type="checkbox" id="showPrice" checked onchange="renderBarcodePreview()">
+              <input class="form-check-input" type="checkbox" id="showPrice" onchange="renderBarcodePreview()">
               <label class="form-check-label" for="showPrice">ราคา</label>
             </div>
             <div class="form-check form-check-inline mb-0">
-              <input class="form-check-input" type="checkbox" id="showBarcode" checked
+              <input class="form-check-input" type="checkbox" id="showLocation" checked
                 onchange="renderBarcodePreview()">
-              <label class="form-check-label" for="showBarcode">บาร์โค้ด</label>
+              <label class="form-check-label" for="showLocation">ที่เก็บ</label>
             </div>
           </div>
 
           <div class="mt-2 mt-md-0">
-            <button class="btn save-button" onclick="printBarcodes()">🖨️ พิมพ์บาร์โค้ด</button>
+            <button class="btn save-button" onclick="printBarcodes()">🖨️ พิมพ์ป้าย QR</button>
           </div>
         </div>
         <div id="barcodePreviewContainer" class="d-flex flex-wrap justify-content-center gap-2"></div>
@@ -564,7 +564,7 @@
             <img id="detailMaterialImage" src="" alt="รูปภาพวัสดุ" class="product-image rounded"
               style="max-width: 100%; object-fit: cover;">
             <div class="mt-2">
-              <svg id="detailMaterialBarcode" style="height: 40px;"></svg>
+              <div id="detailMaterialBarcode" class="d-flex justify-content-center"></div>
             </div>
           </div>
           <div class="col-md-6">
