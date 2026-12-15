@@ -1,0 +1,44 @@
+<script>
+  const submitRegister = () => {
+    event.preventDefault();
+    $("#customLoader").show();
+
+    const obj = {
+      registerData1: document.getElementById("regisUsername").value,
+      registerData2: document.getElementById("regisPassword").value,
+      registerData3: document.getElementById("regisName").value,
+      registerData4: document.getElementById("regisAgency").value,
+      registerData5: document.getElementById("regisDepartment").value
+    };
+
+    if (!obj.registerData1 || !obj.registerData2 || !obj.registerData3 || !obj.registerData4 || !obj.registerData5) {
+      createToast("⚠️ กรุณากรอกข้อมูลให้ครบถ้วน", 0);
+      $("#customLoader").hide();
+      return;
+    }
+
+    const isDuplicate = allDataUsers.filter(row => {
+      const username = row[1];
+      if (!username) return false;
+      return username.trim() === obj.registerData1.trim();
+    });
+
+    if (isDuplicate.length > 0) {
+      createToast("⚠️ มีผู้ใช้งานที่ใช้ Username นี้แล้ว", 0);
+      $("#customLoader").hide();
+      return;
+    }
+
+    google.script.run.withSuccessHandler(() => {
+      document.getElementById('regisUsername').value = "";
+      document.getElementById('regisPassword').value = "";
+      document.getElementById('regisName').value = "";
+      document.getElementById('regisAgency').value = "";
+      document.getElementById('regisDepartment').value = "";
+      createToast("✅ สมัครสมาชิกสำเร็จสำเร็จ", 1);
+      $("#customLoader").hide();
+      toggleFormsRegister()
+      showGetDataUsers();
+    }).saveSubmitRegister(obj);
+  };
+</script>

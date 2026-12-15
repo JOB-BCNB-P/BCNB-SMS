@@ -1,0 +1,613 @@
+<div class="row g-3 mt-2 mb-2">
+  <div class="col-12 col-md-12">
+    <div class="card border-0 shadow-sm">
+      <div class="card-header bg-white">
+        <div class="row g-3">
+          <div class="col-12 col-md-6 mb-2 mb-md-0">🖥️ ข้อมูลผู้ขอเบิก</div>
+          <div class="col-12 col-md-6 d-flex flex-wrap justify-content-md-end">
+            <select class="form-control me-2 mb-2 mb-md-0" style="width: auto;"
+              onchange="updateUseMaterial(this.value)">
+              <option value="10">✅ 10</option>
+              <option value="20">✅ 25</option>
+              <option value="50">✅ 50</option>
+              <option value="100">✅ 100</option>
+              <option value="all">✅ ทั้งหมด</option>
+            </select>
+            <input type="search" class="form-control me-2 mb-2 mb-md-0" style="width: auto;" id="searchMaterialApp"
+              placeholder="🔍ค้นหาข้อมูล..." oninput="filterMaterialApp()">
+          </div>
+        </div>
+      </div>
+      <div class="card-body rounded-4">
+        <div class="custom-table-responsive">
+          <table class="table table-sm">
+            <thead>
+              <tr>
+                <th scope="col" class="text-center">#</th>
+                <th scope="col" class="text-center">ID</th>
+                <th scope="col" class="text-center">สถานะ</th>
+                <th scope="col" class="text-center">ผู้ขอเบิก</th>
+                <th scope="col" class="text-center">เจ้าหน้าที่คลัง</th>
+                <th scope="col" class="text-center">หัวหน้าคลัง</th>
+                <th scope="col" class="text-center">ค่าใช้จ่าย</th>
+                <th scope="col" class="text-center"></th>
+              </tr>
+            </thead>
+            <tbody id="tableMaterialApp"></tbody>
+          </table>
+        </div>
+        <div class="row mt-1">
+          <div class="col-12 col-md-6 mb-2 mb-md-0 align-items-center" id="paginationMaterialAppInfo"></div>
+          <div class="col-12 col-md-6 d-flex justify-content-md-end align-items-center">
+            <div id="paginationMaterialApp"></div>
+          </div>
+        </div>
+      </div>
+    </div>
+  </div>
+</div>
+
+<!-- [Supabase] Modal กำหนดผู้อนุมัติ (เฉพาะผู้ดูแลระบบ) -->
+<div class="modal fade" id="setApproverModal" tabindex="-1" aria-hidden="true">
+  <div class="modal-dialog modal-dialog-centered">
+    <div class="modal-content border-0 shadow">
+      <div class="modal-header">
+        <h5 class="modal-title"><i class="fa-solid fa-user-pen"></i> กำหนดผู้อนุมัติ <span class="text-muted" id="setApproverOrderLabel"></span></h5>
+        <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Close"></button>
+      </div>
+      <div class="modal-body">
+        <input type="hidden" id="setApproverOrderID">
+        <div class="mb-2" style="font-size:14px;" id="setApproverRequester"></div>
+        <div class="mb-3">
+          <label class="form-label">👷‍♂️ เจ้าหน้าที่คลัง</label>
+          <select class="form-select" id="setApprover1"></select>
+          <div class="form-text" id="setApprover1Note"></div>
+        </div>
+        <div class="mb-2">
+          <label class="form-label">👨‍💼 หัวหน้าคลัง</label>
+          <select class="form-select" id="setApprover2"></select>
+          <div class="form-text" id="setApprover2Note"></div>
+        </div>
+        <div class="alert alert-info py-2 mb-0" style="font-size:13px;">
+          ลำดับการอนุมัติ: เจ้าหน้าที่คลัง → หัวหน้าคลัง · ต้องมีผู้อนุมัติอย่างน้อย 1 คน · ระบบบันทึกชื่อผู้แก้ไขไว้ในประวัติ
+        </div>
+      </div>
+      <div class="modal-footer">
+        <button type="button" class="btn close-button" data-bs-dismiss="modal">ยกเลิก</button>
+        <button type="button" class="btn save-button" onclick="saveOrderApprovers()"><i class="fa-solid fa-floppy-disk"></i> บันทึก</button>
+      </div>
+    </div>
+  </div>
+</div>
+
+<script>
+  let selectedItemsMaterialApp = [];
+  let filteredMaterialApp = [];
+  let currentPageMaterialApp = 1;
+  let itemsPerPageMaterialApp = 10;
+  let lastMaterialAppSource = [];
+  let currentApproveIsProxy = false;
+  const BTN_XS = 'padding:2px 8px;font-size:12px;line-height:1.5;white-space:nowrap;';
+
+  // [Supabase] ผู้ดูแลระบบ (SuperAdmin/Admin) เห็นใบเบิกที่รออนุมัติทั้งหมด และกด "อนุมัติแทน" ได้
+  const isProxyApprover = () => ['admin', 'superadmin'].includes((localStorage.getItem('level') || '').toLowerCase());
+  const isPendingStep = (v) => !v || v.trim() === '' || v.trim() === 'รอดำเนินการ';
+  const isRelatedMaterialApp = (row, userUID) =>
+    row[2] === 'รอดำเนินการ' &&
+    (isProxyApprover() || row[3] === userUID || row[6] === userUID || row[10] === userUID);
+
+  const renderMaterialApp = (data) => {
+    const table = document.getElementById('tableMaterialApp');
+    table.innerHTML = '';
+
+    const level = (localStorage.getItem('level') || '').toLowerCase();
+    const userUID = localStorage.getItem('uiduser');
+    const isAdminView = level && level !== 'user';
+    lastMaterialAppSource = data;
+    const relatedData = data.filter(row => isRelatedMaterialApp(row, userUID));
+
+    const startIndex = (currentPageMaterialApp - 1) * itemsPerPageMaterialApp;
+    const endIndex = startIndex + itemsPerPageMaterialApp;
+    const appmat = relatedData.slice(startIndex, endIndex);
+
+    // Debug pagination
+    console.log('Pagination Debug:', {
+      currentPageMaterialApp,
+      itemsPerPageMaterialApp,
+      startIndex,
+      endIndex,
+      totalRows: relatedData.length
+    });
+    const startRow = startIndex + 1;
+    const endRow = startIndex + appmat.length;
+    const totalRows = relatedData.length;
+
+    document.getElementById('paginationMaterialAppInfo').innerText = `แสดง ${startRow} ถึง ${endRow} จาก ${totalRows} แถว`;
+
+    if (appmat.length === 0) {
+      const row = table.insertRow();
+      row.innerHTML = `<td colspan='8' class='fw-bold text-danger text-center p-4'><i class='fa-solid fa-circle-info text-danger'></i> ไม่พบข้อมูล! 😓</td>`;
+      return;
+    }
+
+    appmat.forEach((rowIndex, index) => {
+      const rowNumber = startIndex + index + 1;
+
+      let statusClass = '';
+      let statusIcon = '';
+
+      switch (rowIndex[2]) {
+        case 'รอดำเนินการ':
+          statusClass = 'status warning';
+          statusIcon = '<i class="fa-regular fa-clock text-warning"></i>';
+          break;
+        case 'สำเร็จ':
+          statusClass = 'status success';
+          statusIcon = '<i class="fa-solid fa-check text-success"></i>';
+          break;
+        case 'ยกเลิก':
+          statusClass = 'status error';
+          statusIcon = '<i class="fa-solid fa-xmark text-danger"></i>';
+          break;
+      }
+
+      const userData = getSearchUsers(rowIndex[3]);
+      const adminData = getSearchUsers(rowIndex[6]);
+      const superAdminData = getSearchUsers(rowIndex[10]);
+
+      const userImage = userData.image || 'https://cdn.jsdelivr.net/gh/iceciiez/Office-Supplies/Logo Thai.png';
+      const adminImage = adminData.image || 'https://cdn.jsdelivr.net/gh/iceciiez/Office-Supplies/Logo Thai.png';
+      const superAdminImage = superAdminData.image || 'https://cdn.jsdelivr.net/gh/iceciiez/Office-Supplies/Logo Thai.png';
+
+      const userName = userData.fullname || '❌ N/A';
+      const adminName = adminData.fullname || '❌ N/A';
+      const superAdminName = superAdminData.fullname || '❌ N/A';
+
+      const userEmail = userData.email || '❌ N/A';
+      const adminEmail = adminData.email || '❌ N/A';
+      const superAdminEmail = superAdminData.email || '❌ N/A';
+
+      let actionButton = '';
+      if (!rowIndex[6] && rowIndex[10] === userUID) {
+        actionButton = `<button class="btn btn-sm upload-button" onclick="approveOrder('${rowIndex[0]}', 2)">
+        <i class="fa-solid fa-check-to-slot"></i> อนุมัติ</button>`;
+      }
+
+      else if (rowIndex[6] === userUID && (!rowIndex[9] || rowIndex[9].trim() === '' || rowIndex[9].trim() === 'รอดำเนินการ')) {
+        actionButton = `<button class="btn btn-sm upload-button" onclick="approveOrder('${rowIndex[0]}', 1)">
+        <i class="fa-solid fa-check-to-slot"></i> อนุมัติ</button>`;
+      }
+
+      else if (
+        rowIndex[6] && // มี Approver1
+        rowIndex[9] && rowIndex[9].trim() !== '' && rowIndex[9].trim() !== 'รอดำเนินการ' && // Approver1 อนุมัติแล้ว
+        rowIndex[10] === userUID && // Approver2 คือคนที่ login
+        (!rowIndex[13] || rowIndex[13].trim() === '' || rowIndex[13].trim() === 'รอดำเนินการ') // ยังไม่ได้อนุมัติ
+      ) {
+        actionButton = `<button class="btn btn-sm upload-button" onclick="approveOrder('${rowIndex[0]}', 2)">
+        <i class="fa-solid fa-check-to-slot"></i> อนุมัติ</button>`;
+      }
+
+      // [Supabase] ผู้ดูแลระบบอนุมัติแทน (ระบบบันทึกชื่อผู้กดจริงไว้)
+      else if (isProxyApprover()) {
+        if (rowIndex[6] && isPendingStep(rowIndex[9])) {
+          actionButton = `<button class="btn btn-sm warning-button" style="${BTN_XS}" title="อนุมัติแทนเจ้าหน้าที่คลัง" onclick="approveOrder('${rowIndex[0]}', 1, true)">
+          <i class="fa-solid fa-user-shield"></i> แทน จนท.</button>`;
+        } else if (rowIndex[10] && isPendingStep(rowIndex[13]) && (!rowIndex[6] || (rowIndex[9] || '').trim() === 'สำเร็จ')) {
+          actionButton = `<button class="btn btn-sm warning-button" style="${BTN_XS}" title="อนุมัติแทนหัวหน้าคลัง" onclick="approveOrder('${rowIndex[0]}', 2, true)">
+          <i class="fa-solid fa-user-shield"></i> แทน หน.</button>`;
+        }
+      }
+
+
+      // [Supabase] ปุ่มกำหนด/เปลี่ยนผู้อนุมัติ สำหรับผู้ดูแลระบบ
+      if (isProxyApprover()) {
+        const missing = !rowIndex[6] || !rowIndex[10];
+        actionButton += `<button class="btn btn-sm ${missing ? 'warning-button' : 'btn-outline-secondary'}" style="${BTN_XS}" onclick="openSetApprover('${rowIndex[0]}')"
+          title="${missing ? 'กำหนดผู้อนุมัติ (ยังไม่ครบ)' : 'เปลี่ยนผู้อนุมัติ'}"><i class="fa-solid fa-user-pen"></i>${missing ? ' !' : ''}</button>`;
+      }
+      // ปุ่มเล็ก เรียงในแถวเดียว
+      actionButton = actionButton
+        .replace(/class="btn btn-sm upload-button"/g, `class="btn btn-sm upload-button" style="${BTN_XS}"`);
+      actionButton = actionButton ? `<div class="d-flex gap-1 justify-content-center flex-nowrap">${actionButton}</div>` : '';
+
+      const row = table.insertRow();
+      row.innerHTML = `
+      <td class="text-center"><span style="font-size: 14px;">${rowNumber}</span></td>
+      <td class="text-center">
+        <span style="font-size: 14px;">${rowIndex[0]}</span><br>
+        <span class="text-muted" style="font-size: 14px;">${rowIndex[1]}</span>
+      </td>
+      <td class="text-center">
+        <span class="${statusClass}" style="font-size: 14px;">${statusIcon} ${rowIndex[2]}</span>
+      </td>
+      <td>
+        <div style="display: flex; align-items: center;">
+          <img class="rounded-circle" src="${userImage}" alt="User Image" height="32" width="32" style="margin-right: 10px;">
+          <div style="font-size: 14px;">
+            <span>${userName}</span><br>
+            <span class="text-muted">${userEmail}</span>
+          </div>
+        </div>
+      </td>
+      <td>
+        <div style="display: flex; align-items: center;">
+          <img class="rounded-circle" src="${adminImage}" alt="Admin Image" height="32" width="32" style="margin-right: 10px;">
+          <div style="font-size: 14px;">
+            <span>${adminName}</span><br>
+            <span class="text-muted">${adminEmail}</span>
+          </div>
+        </div>
+      </td>
+      <td>
+        <div style="display: flex; align-items: center;">
+          <img class="rounded-circle" src="${superAdminImage}" alt="SuperAdmin Image" height="32" width="32" style="margin-right: 10px;">
+          <div style="font-size: 14px;">
+            <span>${superAdminName}</span><br>
+            <span class="text-muted">${superAdminEmail}</span>
+          </div>
+        </div>
+      </td>
+      <td class="text-center"><span class="status info" style="font-size: 14px;">💰 ${rowIndex[14]} บาท</span></td>
+      <td class="text-center">${actionButton}</td>
+    `;
+    });
+
+    renderPageMaterialApp(relatedData);
+  };
+
+  const renderPageMaterialApp = (data) => {
+    const totalPages = Math.ceil(data.length / itemsPerPageMaterialApp);
+    const paginationContainer = document.getElementById('paginationMaterialApp');
+    paginationContainer.innerHTML = '';
+
+    const ul = document.createElement('ul');
+    ul.className = "custom-pagination";
+
+    const createPageButton = (htmlContent, page, isDisabled = false, isActive = false) => {
+      const li = document.createElement('li');
+      if (isDisabled) li.classList.add('disabled');
+      if (isActive) li.classList.add('active');
+
+      const button = document.createElement('button');
+      button.innerHTML = htmlContent;
+      button.addEventListener('click', () => {
+        if (!isDisabled) {
+          currentPageMaterialApp = page;
+          renderMaterialApp(lastMaterialAppSource);
+        }
+      });
+      li.appendChild(button);
+      return li;
+    };
+
+    ul.appendChild(createPageButton('<i class="fa-solid fa-angles-left"></i>', 1, currentPageMaterialApp === 1));
+
+    ul.appendChild(createPageButton('<i class="fa-solid fa-angle-left"></i>', currentPageMaterialApp - 1, currentPageMaterialApp === 1));
+
+    let startPage, endPage;
+    if (totalPages <= 3) {
+      startPage = 1;
+      endPage = totalPages;
+    } else {
+      if (currentPageMaterialApp <= 2) {
+        startPage = 1;
+        endPage = 3;
+      } else if (currentPageMaterialApp + 1 >= totalPages) {
+        startPage = totalPages - 2;
+        endPage = totalPages;
+      } else {
+        startPage = currentPageMaterialApp - 1;
+        endPage = currentPageMaterialApp + 1;
+      }
+    }
+
+    for (let i = startPage; i <= endPage; i++) {
+      ul.appendChild(createPageButton(i, i, false, currentPageMaterialApp === i));
+    }
+
+    ul.appendChild(createPageButton('<i class="fa-solid fa-angle-right"></i>', currentPageMaterialApp + 1, currentPageMaterialApp === totalPages));
+
+    ul.appendChild(createPageButton('<i class="fa-solid fa-angles-right"></i>', totalPages, currentPageMaterialApp === totalPages));
+
+    paginationContainer.appendChild(ul);
+  };
+
+  const filterMaterialApp = () => {
+    const query = document.getElementById('searchMaterialApp').value.trim().toLowerCase();
+
+    filteredMaterialApp = allOrderMaterial.filter(row => {
+      return row.some(col => col.toLowerCase().includes(query));
+    });
+
+    currentPageMaterialApp = 1;
+    renderMaterialApp(filteredMaterialApp);
+  };
+
+  // [ใหม่] นับใบเบิกรออนุมัติแยกทั้ง 3 คลัง (ป้ายตัวเลขบนเมนู)
+  const updateCountsMaterialApp = (data) => {
+    const userUID = localStorage.getItem('uiduser');
+    const src = (typeof rawOrderMaterial !== 'undefined' && rawOrderMaterial.length) ? rawOrderMaterial : data;
+    const ids = { office: 'countingMaterialApp', medsci: 'countingMaterialApp20', nondrug: 'countingMaterialApp30' };
+    Object.keys(ids).forEach(k => {
+      const el = document.getElementById(ids[k]);
+      if (el) el.innerText = src.filter(row => ((row[19] || 'office') === k) && isRelatedMaterialApp(row, userUID)).length;
+    });
+  };
+
+  const approveOrder = (codeId, level, isProxy = false) => {
+    currentApproveIsProxy = !!isProxy;
+    const rowData = allOrderMaterial.find(row => row[0] === codeId);
+    if (!rowData) return;
+
+    if (!codeId || !level || isNaN(level)) {
+      createToast("⚠️ ข้อมูลคำขอไม่ถูกต้อง", 0);
+      return;
+    }
+
+    try {
+      const details = JSON.parse(rowData[5]);
+      const cardContainer = document.getElementById("selectedApproveMaterial");
+      cardContainer.innerHTML = '';
+
+      selectedItemsMaterialApp = details.map(item => ({ ...item }));
+      document.getElementById("dataItemMaterialAppKey").value = codeId;
+      document.getElementById("approverLevel").value = level;
+
+      if (selectedItemsMaterialApp.length === 0) {
+        $('#approveMaterialModal').modal('hide');
+        createToast("⚠️ ไม่พบรายการวัสดุในคำขอ", 0);
+        return;
+      }
+
+      if (currentApproveIsProxy) {
+        const ownerUID = level === 2 ? rowData[10] : rowData[6];
+        const owner = getSearchUsers(ownerUID);
+        const banner = document.createElement('div');
+        banner.className = 'col-12 mb-2';
+        banner.innerHTML = `<div class="alert alert-warning py-2 mb-0" style="font-size:14px;">
+          <i class="fa-solid fa-user-shield"></i> คุณกำลังดำเนินการ<b>แทน${level === 2 ? 'หัวหน้าคลัง' : 'เจ้าหน้าที่คลัง'}</b>
+          ${owner.fullname ? '(' + owner.fullname + ')' : ''} — ระบบจะบันทึกชื่อของคุณเป็นผู้ดำเนินการแทน</div>`;
+        cardContainer.appendChild(banner);
+      }
+
+      selectedItemsMaterialApp.forEach(item => {
+        const data = getSearchMaterial(item.materialID);
+        const status = data.status === 'TRUE';
+
+        const id = data.id;
+        const image = data.picture;
+        const name = data.name;
+        const type = data.type;
+        const unit = data.unit;
+        const stockQty = data.qty;
+        const minQty = data.minQty;
+        const maxQty = data.maxQty;
+        const qty = item.materialQty;
+        const description = data.description;
+        const note = item.materialNote || '';
+
+        let percent = ((stockQty - minQty) / (maxQty - minQty)) * 100;
+        percent = Math.max(0, Math.min(percent, 100));
+        percent = Math.round(percent * 10) / 10;
+
+        let color = 'var(--bs-green)';
+        let progressText = '✅ ปกติ';
+        if (stockQty < minQty) {
+          color = 'var(--bs-red)';
+          progressText = '❌ ต่ำกว่าเกณฑ์';
+        } else if (stockQty > maxQty) {
+          color = 'var(--bs-yellow)';
+          progressText = '⚠️ สูงเกินเกณฑ์';
+        }
+
+        let stockPercentText = '';
+        if (maxQty > 0) {
+          const diff = stockQty - maxQty;
+          const perc = Math.round((diff / maxQty) * 1000) / 10;
+          const prefix = diff > 0 ? '+' : (diff < 0 ? '-' : '±');
+          stockPercentText = `คงคลัง: ${stockQty} ${unit} (${prefix}${Math.abs(perc)}%)`;
+        } else {
+          stockPercentText = `คงคลัง: ${stockQty} ${unit} (N/A%)`;
+        }
+
+        const card = document.createElement('div');
+        card.className = 'col-12 mb-3';
+        card.id = `card-${id}`;
+
+        card.innerHTML = `
+        <div class="card shadow-sm border-0">
+          <div class="card-body p-3">
+            <div class="d-flex justify-content-between mb-2">
+              <span class="fw-bold">${id}</span>
+              <span class="badge ${status ? 'status success' : 'status error'}">${status ? 'พร้อมใช้งาน' : 'ไม่พร้อมใช้งาน'}</span>
+            </div>
+            <div class="d-flex align-items-center mb-2">
+              <img src="${image}" class="rounded me-2" width="40" height="40">
+              <div>
+                <div class="fw-bold">${name}</div>
+                <div class="text-muted">${type} | ${description}</div>
+              </div>
+              <button class="btn btn-sm close-button ms-auto" type="button" onclick="removeMaterialApp('${id}')">
+                <i class='fa-solid fa-trash-can'></i>
+              </button>
+            </div>
+            <div class="input-group mb-2">
+              <button class="btn close-button" type="button" onclick="updateMaterialAppQty('${id}', -1)">
+                <i class="fa-solid fa-minus"></i>
+              </button>
+              <input type="text" class="form-control text-center" id="updateqty-${id}" value="${qty}" onchange="updateMaterialAppQtyDirect('${id}', this.value)">
+              <button class="btn upload-button" type="button" onclick="updateMaterialAppQty('${id}', 1)">
+                <i class="fa-solid fa-plus"></i>
+              </button>
+            </div>
+          </div>
+
+          <div class="card-footer bg-light border-top">
+            <div class="d-flex justify-content-between align-items-center">
+              <small class="text-muted">${progressText} | ${stockPercentText}</small>
+              <small class="text-muted">ขั้นต่ำ: ${minQty} <i class="fa-solid fa-circle-arrow-down fa-lg" style="color: var(--bs-red);"></i> | ขั้นสูง: ${maxQty} <i class="fa-solid fa-circle-arrow-up fa-lg" style="color: var(--bs-green);"></i></small>
+            </div>
+          </div>
+
+          <div class="card-footer bg-light border-top">
+            <div class="text-muted small">📝 หมายเหตุ: ${note ? note : ' - '}</div>
+          </div>
+        </div>
+      `;
+
+        cardContainer.appendChild(card);
+      });
+
+      $('#approveMaterialModal').modal('show');
+
+    } catch (error) {
+      console.error('❌ Error parsing material JSON:', error);
+      createToast("⚠️ ไม่สามารถโหลดรายการได้", 0);
+    }
+  };
+
+  const updateMaterialAppQty = (codeId, change) => {
+    const item = selectedItemsMaterialApp.find(i => i.materialID === codeId);
+    if (!item) return;
+
+    let newQty = parseInt(item.materialQty) + change;
+    if (newQty < 1) newQty = 1;
+    item.materialQty = newQty;
+
+    document.getElementById(`updateqty-${codeId}`).value = newQty;
+  };
+
+  const updateMaterialAppQtyDirect = (codeId, value) => {
+    const item = selectedItemsMaterialApp.find(i => i.materialID === codeId);
+    if (!item) return;
+
+    let newQty = parseInt(value);
+    if (isNaN(newQty) || newQty < 1) {
+      newQty = 1;
+      createToast("⚠️ จำนวนวัสดุต้องไม่น้อยกว่า 1", 0);
+    }
+    item.materialQty = newQty;
+
+    document.getElementById(`updateqty-${codeId}`).value = newQty;
+  };
+
+  const removeMaterialApp = (codeId) => {
+    selectedItemsMaterialApp = selectedItemsMaterialApp.filter(i => i.materialID !== codeId);
+
+    const cardEl = document.getElementById(`card-${codeId}`);
+    if (cardEl) cardEl.remove();
+
+    if (selectedItemsMaterialApp.length === 0) {
+      $('#approveMaterialModal').modal('hide');
+      createToast("⚠️ ไม่มีรายการวัสดุเหลือในคำขอ", 0);
+    }
+  };
+
+  const clearMaterialApp = () => {
+    selectedItemsMaterialApp = [];
+    document.getElementById("dataItemMaterialAppKey").value = "";
+    document.getElementById("selectedApproveMaterial").innerHTML = "";
+    $('#approveMaterialModal').modal('hide');
+  };
+
+  const saveMaterialApp = (isApproved = true) => {
+    const orderID = document.getElementById("dataItemMaterialAppKey").value;
+    const level = parseInt(document.getElementById("approverLevel").value);
+    const approverUID = localStorage.getItem("uiduser");
+
+    const details = selectedItemsMaterialApp.map(item => ({
+      ...item,
+      materialQty: parseInt(item.materialQty)
+    }));
+
+    const total = details.reduce((sum, i) => sum + i.materialQty * parseFloat(i.materialPrice), 0);
+
+    const obj = {
+      orderID: orderID,
+      details: details,
+      totalPrice: total.toFixed(2),
+      approverLevel: level
+    };
+
+    const successCallback = () => {
+      $('#approveMaterialModal').modal('hide');
+      clearMaterialApp();
+      showGetOrderMaterial();
+      updateCountsDashboard(allDataMaterial, allOrderMaterial);
+      showGetDataLogMaterialOrder();
+      showGetDataLogMaterial_DB();
+      $("#customLoader").hide();
+      const proxyText = currentApproveIsProxy ? " (ดำเนินการแทน)" : "";
+      createToast((isApproved ? "✅ อนุมัติเรียบร้อย" : "❌ ยกเลิกคำขอแล้ว") + proxyText, 1);
+    };
+
+    const failureCallback = (err) => {
+      $("#customLoader").hide();
+      createToast("❌ " + (err && err.message ? err.message : err), 3);
+      showGetOrderMaterial();
+    };
+
+    $("#customLoader").show();
+
+    const runScript = isApproved
+      ? google.script.run.withSuccessHandler(successCallback).withFailureHandler(failureCallback).approveMaterialOrder
+      : google.script.run.withSuccessHandler(successCallback).withFailureHandler(failureCallback).rejectMaterialOrder;
+
+    runScript(obj);
+  };
+  // ===================== [Supabase] กำหนด/เปลี่ยนผู้อนุมัติ (ผู้ดูแลระบบ) =====================
+  const approverOptions = (level, currentUid) => {
+    const list = (allDataUsers || []).filter(u => u[6] === level && u[9] === 'TRUE');
+    if (currentUid && !list.some(u => u[0] === currentUid)) {
+      const cur = (allDataUsers || []).find(u => u[0] === currentUid);
+      if (cur) list.unshift(cur);
+    }
+    return `<option value="">— ไม่มี —</option>` +
+      list.map(u => `<option value="${u[0]}" ${u[0] === currentUid ? 'selected' : ''}>${u[3] || u[1]} (${u[4] || u[6]})</option>`).join('');
+  };
+
+  const openSetApprover = (orderID) => {
+    const o = allOrderMaterial.find(r => r[0] === orderID);
+    if (!o) return;
+    const done1 = !!o[6] && (o[9] || '').trim() === 'สำเร็จ';
+    const done2 = !!o[10] && (o[13] || '').trim() === 'สำเร็จ';
+    document.getElementById('setApproverOrderID').value = orderID;
+    document.getElementById('setApproverOrderLabel').innerText = orderID;
+    const req = getSearchUsers(o[3]);
+    document.getElementById('setApproverRequester').innerHTML = `ผู้ขอเบิก: <b>${req.fullname || o[4] || '-'}</b> · วันที่ ${o[1]} · ${o[14] || 0} บาท`;
+    const s1 = document.getElementById('setApprover1'), s2 = document.getElementById('setApprover2');
+    s1.innerHTML = approverOptions('Admin', o[6]);
+    s2.innerHTML = approverOptions('SuperAdmin', o[10]);
+    s1.disabled = done1; s2.disabled = done2;
+    document.getElementById('setApprover1Note').innerText = done1 ? '✅ อนุมัติแล้ว เปลี่ยนไม่ได้' : (o[6] ? '' : '⚠️ ผู้ขอเบิกยังไม่ได้เลือก');
+    document.getElementById('setApprover2Note').innerText = done2 ? '✅ อนุมัติแล้ว เปลี่ยนไม่ได้' : (o[10] ? '' : '⚠️ ผู้ขอเบิกยังไม่ได้เลือก');
+    $('#setApproverModal').modal('show');
+  };
+
+  const saveOrderApprovers = () => {
+    const obj = {
+      orderID: document.getElementById('setApproverOrderID').value,
+      approver1_uid: document.getElementById('setApprover1').value,
+      approver2_uid: document.getElementById('setApprover2').value
+    };
+    if (!obj.approver1_uid && !obj.approver2_uid) {
+      createToast("⚠️ กรุณาเลือกผู้อนุมัติอย่างน้อย 1 คน", 3);
+      return;
+    }
+    $("#customLoader").show();
+    google.script.run
+      .withSuccessHandler(() => {
+        $('#setApproverModal').modal('hide');
+        showGetOrderMaterial();
+        showGetDataLogMaterialOrder();
+        $("#customLoader").hide();
+        createToast("✅ บันทึกผู้อนุมัติของ " + obj.orderID + " แล้ว", 1);
+      })
+      .withFailureHandler(err => {
+        $("#customLoader").hide();
+        createToast("❌ " + (err && err.message ? err.message : err), 3);
+      })
+      .setOrderApprovers(obj);
+  };
+</script>

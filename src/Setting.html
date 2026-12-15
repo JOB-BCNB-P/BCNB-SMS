@@ -1,0 +1,581 @@
+<script>
+  let allsetDataMenu = [];
+  let previousDataMenu = [];
+
+  const showGetDataUsersMenu = () => {
+    return new Promise((resolve, reject) => {
+      google.script.run
+        .withSuccessHandler((data) => {
+          if (dataHasChanged(data, previousDataMenu)) {
+            allsetDataMenu = data;
+            previousDataMenu = JSON.parse(JSON.stringify(data));
+            renderSetMenu(allsetDataMenu);
+          }
+          resolve();
+        })
+        .withFailureHandler((err) => {
+          console.error("โหลดข้อมูลเมนูล้มเหลว:", err);
+          reject(err);
+        })
+        .getDataUsersMenu();
+    });
+  };
+
+  const renderSetMenu = (res) => {
+    const table = document.getElementById('menuRenderSetMenu');
+    table.innerHTML = '';
+
+    if (res.length === 0) {
+      const row = table.insertRow();
+      row.innerHTML = `<td colspan='9' class='fw-bold text-danger text-center p-4'><i class='fa-solid fa-circle-info text-danger'></i> ไม่พบข้อมูล! 😓</td>`;
+      return;
+    }
+
+    res.forEach((rowIndex, index) => {
+      var row = table.insertRow();
+      row.innerHTML = `
+      <td class="text-center"><span style="font-size: 14px;">${index + 1}</span></td>
+      <td><span style="font-size: 14px;">💻 ${rowIndex[0]}</span></td>
+      <td class="text-center">
+        <div class="custom-switch"> 
+          <input type="checkbox" ${rowIndex[2].toUpperCase() === "TRUE" ? 'checked' : ''} id="switch-superadmin-${index}" class="custom-switch-input" onchange="updateMenu(${index}, 'SuperAdmin', this.checked)">
+          <label for="switch-superadmin-${index}" class="custom-switch-label"></label>
+        </div>
+      </td>
+      <td class="text-center">
+        <div class="custom-switch"> 
+          <input type="checkbox" ${rowIndex[3].toUpperCase() === "TRUE" ? 'checked' : ''} id="switch-admin-${index}" class="custom-switch-input" onchange="updateMenu(${index}, 'Admin', this.checked)">
+          <label for="switch-admin-${index}" class="custom-switch-label"></label>
+        </div>
+      </td>
+      <td class="text-center">
+        <div class="custom-switch"> 
+          <input type="checkbox" ${rowIndex[4].toUpperCase() === "TRUE" ? 'checked' : ''} id="switch-superuser-${index}" class="custom-switch-input" onchange="updateMenu(${index}, 'SuperUser', this.checked)">
+          <label for="switch-superuser-${index}" class="custom-switch-label"></label>
+        </div>
+      </td>
+      <td class="text-center">
+        <div class="custom-switch"> 
+          <input type="checkbox" ${rowIndex[5].toUpperCase() === "TRUE" ? 'checked' : ''} id="switch-user-${index}" class="custom-switch-input" onchange="updateMenu(${index}, 'User', this.checked)">
+          <label for="switch-user-${index}" class="custom-switch-label"></label>
+        </div>
+      </td>
+      <td class="text-center">
+        <div class="custom-switch"> 
+          <input type="checkbox" ${String(rowIndex[6] || '').toUpperCase() === "TRUE" ? 'checked' : ''} id="switch-student-${index}" class="custom-switch-input" onchange="updateMenu(${index}, 'Student', this.checked)">
+          <label for="switch-student-${index}" class="custom-switch-label"></label>
+        </div>
+      </td>
+    `;
+    });
+  }
+
+  const updateMenu = (index, role, isChecked) => {
+    const menuItem = allsetDataMenu[index][1];
+    const roleIndex = {
+      'SuperAdmin': 2,
+      'Admin': 3,
+      'SuperUser': 4,
+      'User': 5,
+      'Student': 6
+    }[role];
+    allsetDataMenu[index][roleIndex] = isChecked ? "TRUE" : "FALSE";
+
+    $.LoadingOverlay("show", { image: "", fontawesome: "fa fa-spinner fa-spin" });
+    google.script.run.withSuccessHandler(() => {
+      $.LoadingOverlay("hide");
+      showGetDataUsersMenu();
+      createToast("✅ บันทึกข้อมูลสำเร็จ", 1);
+    }).updateMenuStatus(menuItem, role, isChecked);
+  };
+
+  const openQrScanner = () => {
+    $('#qrScannerModal').modal('show');
+    setTimeout(() => {
+      startQRCodeScanner();
+    }, 300);
+  };
+
+  const startQRCodeScanner = () => {
+    const qrDiv = document.getElementById("qr-reader");
+    if (!qrDiv) return;
+    qrDiv.innerHTML = "";
+
+    html5QrScanner = new Html5Qrcode("qr-reader");
+
+    const config = {
+      fps: 15,
+      qrbox: { width: 250, height: 250 },
+      disableFlip: false,
+      aspectRatio: 1.777,
+      videoConstraints: {
+        facingMode: "environment",
+        focusMode: "continuous",
+        advanced: [{ zoom: 2 }, { torch: true }],
+      },
+    };
+
+    html5QrScanner.start(
+      { facingMode: "environment" },
+      config,
+      (decodedText) => {
+        html5QrScanner.stop().then(() => {
+          html5QrScanner.clear();
+          handleScannedQRCode(decodedText.trim());
+          $('#qrScannerModal').modal('hide');
+        });
+      },
+      (error) => {
+        // error log ได้ตามต้องการ
+      }
+    );
+  };
+
+  const stopQRCodeScanner = () => {
+    if (html5QrScanner) {
+      try {
+        html5QrScanner.stop().then(() => {
+          html5QrScanner.clear();
+        });
+      } catch (err) {
+        console.warn("หยุดกล้องล้มเหลว:", err);
+      }
+    }
+  };
+
+  const handleScannedQRCode = (code) => {
+    const matchedItem = allDataMaterial.find(item => item[0] === code);
+    if (!matchedItem) {
+      createToast(`❌ ไม่พบรหัสวัสดุ "${code}"`, 0);
+    } else {
+      addCartMaterial(code);
+    }
+  };
+
+  document.addEventListener('DOMContentLoaded', () => {
+    const qrModal = document.getElementById('qrScannerModal');
+    if (qrModal) {
+      qrModal.addEventListener('hidden.bs.modal', () => {
+        stopQRCodeScanner();
+      });
+    }
+  });
+
+  document.addEventListener('DOMContentLoaded', (ev) => {
+    let input = document.querySelector('input[id="regictorNewImg"]');
+    input.addEventListener('change', (ev) => {
+      if (input.files[0].type.indexOf("image/") > -1) {
+        let img = document.getElementById('regictorNewPreview');
+        img.src = window.URL.createObjectURL(input.files[0]);
+      }
+    });
+  });
+
+  const saveUploadProfile = () => {
+    $("#customLoader").show();
+    let fullname = localStorage.getItem('fullname');
+    let imgUser = localStorage.getItem('imgUser');
+    var obj = {}
+    obj.codeName = fullname;
+    obj.check = $("#regictorNewImg").val();
+    if (obj.check === "") {
+      obj.profileNew = $("#regictorNewPreview").attr("src");
+    } else {
+      var imgElement = document.getElementById("regictorNewPreview");
+      var canvas = document.createElement("canvas");
+      var context = canvas.getContext("2d");
+      canvas.width = imgElement.naturalWidth;
+      canvas.height = imgElement.naturalHeight;
+      context.drawImage(imgElement, 0, 0, imgElement.naturalWidth, imgElement.naturalHeight);
+      var imageDataUrl = canvas.toDataURL("image/png");
+      obj.imageDataUrl = imageDataUrl;
+      obj.filetype = "image/png";
+      obj.filename = fullname;
+    }
+    google.script.run.withSuccessHandler(function (response) {
+      $("#customLoader").hide();
+      createToast("✅ เปลี่ยนรูปโปรไฟล์สำเร็จ", 1);
+      $('#NewProfileModal').modal('hide');
+      localStorage.setItem('imgUser', response);
+      $("#picadmin1").attr('src', response);
+      $("#picadmin2").attr('src', response);
+      $('#logoutModal').modal('show')
+    }).updateProfile(obj);
+  }
+
+  const saveUploadSig = () => {
+    $("#customLoader").show();
+    let fullname = localStorage.getItem('fullname');
+    let sigUser = localStorage.getItem('sigUser');
+    let obj = {
+      codeName: fullname,
+      signatureCanvas: document.getElementById('signatureCanvas').toDataURL("image/png"),
+      filetype: "image/png",
+      filename: sigUser
+    };
+    google.script.run.withSuccessHandler(function (response) {
+      $("#customLoader").hide();
+      createToast("✅ เปลี่ยนรูปลายเซ็นสำเร็จ", 1);
+      $('#NewSigModal').modal('hide');
+      signaturePadUser.clear();
+      localStorage.setItem('sigUser', response);
+      $('#logoutModal').modal('show');
+    }).saveUploadSig(obj);
+  }
+
+  document.getElementById('showChangeAPassword').addEventListener('click', function () {
+    const passwordInput = document.getElementById('ChangePasswordA');
+    const toggleIconChangeA = document.getElementById('toggleIconChangeA');
+    if (passwordInput.type === 'password') {
+      passwordInput.type = 'text';
+      toggleIconChangeA.classList.remove('fa-eye');
+      toggleIconChangeA.classList.add('fa-eye-slash');
+    } else {
+      passwordInput.type = 'password';
+      toggleIconChangeA.classList.remove('fa-eye-slash');
+      toggleIconChangeA.classList.add('fa-eye');
+    }
+  });
+
+  document.getElementById('showChangeBPassword').addEventListener('click', function () {
+    const passwordInput = document.getElementById('ChangePasswordB');
+    const toggleIconChangeB = document.getElementById('toggleIconChangeB');
+    if (passwordInput.type === 'password') {
+      passwordInput.type = 'text';
+      toggleIconChangeB.classList.remove('fa-eye');
+      toggleIconChangeB.classList.add('fa-eye-slash');
+    } else {
+      passwordInput.type = 'password';
+      toggleIconChangeB.classList.remove('fa-eye-slash');
+      toggleIconChangeB.classList.add('fa-eye');
+    }
+  });
+
+  const changePassword = () => {
+    $("#customLoader").show();
+    $(".form-control").removeClass("text-bg-warning");
+    if ($("#ChangePasswordA").val() === "") {
+      $("#ChangePasswordA").addClass("text-bg-warning");
+      createToast("⚠️ กรุณากรอกรหัสผ่านใหม่", 0);
+      $("#customLoader").hide();
+    } else if ($("#ChangePasswordB").val() === "") {
+      $("#ChangePasswordB").addClass("text-bg-warning");
+      createToast("⚠️ กรุณายืนยันรหัสผ่าน", 0);
+      $("#customLoader").hide();
+    } else if ($("#ChangePasswordA").val() !== $("#ChangePasswordB").val()) {
+      $("#ChangePasswordB").addClass("text-bg-warning");
+      $("#ChangePasswordA").addClass("text-bg-warning");
+      createToast("⚠️ รหัสผ่านไม่ตรงกัน", 0);
+      $("#customLoader").hide();
+    } else {
+      let fullname = localStorage.getItem('fullname');
+      let obj = {}
+      obj.code = fullname;
+      obj.password = $("#ChangePasswordA").val();
+
+      $("#username").val(localStorage.getItem('User'));
+      $("#password").val(obj.password);
+
+      google.script.run.withSuccessHandler(function (response) {
+        $("#customLoader").hide();
+        $("#xbtnUserChangePwModal").click();
+        $('#ChangePasswordA').val("")
+        $('#ChangePasswordB').val("")
+        createToast("✅ เปลี่ยนรหัสผ่านสำเร็จ", 1);
+        $('#logoutModal').modal('show')
+      }).changePasswordMember(obj);
+    }
+  }
+
+  let allSetAgency = [];
+  let allSetDepartment = [];
+  let allSetCategory = [];
+  let previousSetCategory = [];
+  let allSetUnit = [];
+  let currentSheet = '';
+
+  const showGetDataStting = () => {
+    return Promise.all([
+      new Promise((resolve, reject) => {
+        google.script.run
+          .withSuccessHandler(data => {
+            allSetAgency = data;
+            resolve();
+          })
+          .withFailureHandler(error => {
+            console.error('Error loading Agency data:', error);
+            reject(error);
+          })
+          .getDataSetAgency();
+      }),
+      new Promise((resolve, reject) => {
+        google.script.run
+          .withSuccessHandler(data => {
+            allSetDepartment = data;
+            resolve();
+          })
+          .withFailureHandler(error => {
+            console.error('Error loading Department data:', error);
+            reject(error);
+          })
+          .getDataSetDepartment();
+      }),
+      new Promise((resolve, reject) => {
+        google.script.run
+          .withSuccessHandler(data => {
+            const changed = dataHasChanged(data, previousSetCategory);
+            if (changed) {
+              allSetCategory = data;
+              previousSetCategory = JSON.parse(JSON.stringify(data));
+              if (typeof renderCategories === 'function') {
+                renderCategories(allSetCategory);
+              }
+            }
+            resolve();
+          })
+          .withFailureHandler(error => {
+            console.error('Error loading Category data:', error);
+            reject(error);
+          })
+          .getDataSetCategory();
+      }),
+      new Promise((resolve, reject) => {
+        google.script.run
+          .withSuccessHandler(data => {
+            allSetUnit = data;
+            resolve();
+          })
+          .withFailureHandler(error => {
+            console.error('Error loading Unit data:', error);
+            reject(error);
+          })
+          .getDataSetUnit();
+      })
+    ]);
+  };
+
+  const openAddSettingModal = (sheetName) => {
+    try {
+      document.getElementById('addSettingTitle').innerText = `🛠️ จัดการข้อมูลใน ${sheetName}`;
+      currentSheet = sheetName;
+
+      let data = [];
+
+      switch (sheetName) {
+        case 'Agency':
+          data = allSetAgency;
+          break;
+        case 'Department':
+          data = allSetDepartment;
+          break;
+        case 'Category':
+          data = allSetCategory;
+          break;
+        case 'Unit':
+          data = allSetUnit;
+          break;
+        default:
+          createToast("❌ ไม่พบชื่อชีตที่ระบุ", 3);
+          return;
+      }
+
+      renderSettingTable(data);
+      $('#addSettingModal').modal('show');
+    } catch (error) {
+      console.error(`❌ เกิดข้อผิดพลาดในการเปิด modal: ${error.message}`);
+      createToast(`❌ เกิดข้อผิดพลาด: ${error.message}`);
+    }
+  };
+
+  const submitAddSetting = () => {
+    event.preventDefault();
+    const obj = {
+      key: document.getElementById('addsetDataKey').value,
+      data: document.getElementById('addsetData1').value,
+      sheetName: currentSheet
+    };
+
+    if (!obj.data) {
+      createToast("⚠️ กรุณากรอกข้อมูลให้ครบถ้วน");
+      return;
+    }
+
+    $("#customLoader").show();
+
+    if (!obj.key) {
+      google.script.run
+        .withSuccessHandler((updatedData) => {
+          updateDataArray(updatedData);
+          renderSettingTable(updatedData);
+          clearFormAddSetting();
+          createToast("✅ บันทึกข้อมูลสำเร็จ", 1);
+          updateAllDropdowns();
+          refreshAllData();
+          $("#customLoader").hide();
+        })
+        .withFailureHandler((error) => {
+          $("#customLoader").hide();
+          console.error(`❌ เกิดข้อผิดพลาดในการบันทึกข้อมูล: ${error.message}`);
+          createToast(`❌ เกิดข้อผิดพลาด: ${error.message}`);
+        })
+        .addDataSetting(obj);
+    } else {
+      google.script.run
+        .withSuccessHandler((updatedData) => {
+          updateDataArray(updatedData);
+          renderSettingTable(updatedData);
+          clearFormAddSetting();
+          createToast("✅ บันทึกข้อมูลสำเร็จ", 1);
+          updateAllDropdowns();
+          refreshAllData();
+          $("#customLoader").hide();
+        })
+        .withFailureHandler((error) => {
+          $("#customLoader").hide();
+          console.error(`❌ เกิดข้อผิดพลาดในการบันทึกข้อมูล: ${error.message}`);
+          createToast(`❌ เกิดข้อผิดพลาด: ${error.message}`);
+        })
+        .updateSetting(obj);
+    }
+  };
+
+  const updateDataArray = (updatedData) => {
+    switch (currentSheet) {
+      case 'Agency':
+        allSetAgency = updatedData;
+        break;
+      case 'Department':
+        allSetDepartment = updatedData;
+        break;
+      case 'Category':
+        allSetCategory = updatedData;
+        break;
+      case 'Unit':
+        allSetUnit = updatedData;
+        break;
+    }
+  };
+
+  const editSetting = (codeId) => {
+    let data = [];
+    switch (currentSheet) {
+      case 'Agency':
+        data = allSetAgency;
+        break;
+      case 'Department':
+        data = allSetDepartment;
+        break;
+      case 'Category':
+        data = allSetCategory;
+        break;
+      case 'Unit':
+        data = allSetUnit;
+        break;
+      default:
+        createToast("❌ ไม่พบตารางข้อมูลที่เกี่ยวข้อง", 3);
+        return;
+    }
+
+    const rowIndex = data.find(row => row[0] === codeId);
+
+    if (rowIndex) {
+      $('#addSettingModal').modal('show');
+      document.getElementById('addsetDataKey').value = rowIndex[0];
+      document.getElementById('addsetData1').value = rowIndex[1];
+    } else {
+      createToast("❌ ไม่พบข้อมูลที่ต้องการแก้ไข", 3);
+    }
+  };
+
+  const deleteSetting = (codeID) => {
+    let data = [];
+    switch (currentSheet) {
+      case 'Agency':
+        data = allSetAgency;
+        break;
+      case 'Department':
+        data = allSetDepartment;
+        break;
+      case 'Category':
+        data = allSetCategory;
+        break;
+      case 'Unit':
+        data = allSetUnit;
+        break;
+      default:
+        createToast("❌ ไม่พบตารางข้อมูลที่เกี่ยวข้อง", 3);
+        return;
+    }
+
+    const rowIndex = data.find(row => row[0] === codeID);
+    if (rowIndex) {
+      $('#DelDataModal').modal('show');
+      $('#addSettingModal').modal('hide');
+      $('#confirmBtnDel').off('click').on('click', function () {
+        $('#DelDataModal').modal('hide');
+        $("#customLoader").show();
+        google.script.run
+          .withSuccessHandler((updatedData) => {
+            updateDataArray(updatedData);
+            renderSettingTable(updatedData);
+            createToast("⛔ ลบข้อมูลสำเร็จ", 0);
+            updateAllDropdowns();
+            refreshAllData();
+            $("#customLoader").hide();
+          })
+          .withFailureHandler((error) => {
+            $("#customLoader").hide();
+            console.error(`❌ เกิดข้อผิดพลาดในการลบข้อมูล: ${error.message}`);
+            createToast(`❌ เกิดข้อผิดพลาด: ${error.message}`);
+          })
+          .delDataSetting({ key: codeID, sheetName: currentSheet });
+      });
+
+      $('#xDelconfirmData').off('click').on('click', function () {
+        $('#DelDataModal').modal('hide');
+      });
+    } else {
+      createToast("❌ ไม่พบข้อมูลที่ต้องการลบ", 3);
+    }
+  };
+
+  const refreshAllData = () => {
+    return showGetDataStting()
+      .then(() => {
+        console.log("ข้อมูลถูกรีเฟรชเรียบร้อยแล้ว");
+      })
+      .catch((error) => {
+        console.error(`❌ เกิดข้อผิดพลาดในการรีเฟรชข้อมูล: ${error}`);
+      });
+  };
+
+  const clearFormAddSetting = () => {
+    document.getElementById('addsetDataKey').value = "";
+    document.getElementById('addsetData1').value = "";
+    createToast("🔄 ล้างค่าเรียบร้อยแล้ว", 0);
+    $('#addSettingModal').modal('hide');
+  };
+
+  const renderSettingTable = (data) => {
+    const tableBody = document.getElementById('tableSetting');
+    tableBody.innerHTML = '';
+
+    if (!data || data.length === 0) {
+      tableBody.innerHTML = `<tr><td colspan="3" class="text-center">ไม่มีข้อมูล</td></tr>`;
+      return;
+    }
+
+    data.forEach((row) => {
+      const rowHtml = `
+      <tr>
+        <td class="text-center">${row[0]}</td>
+        <td>${row[1]}</td>
+        <td class="text-center">
+          <button class="btn btn-sm me-2 clear-button" onclick="editSetting('${row[0]}')"><i class='fa-solid fa-pen-to-square'></i></button>
+          <button class="btn btn-sm me-2 close-button" onclick="deleteSetting('${row[0]}')"><i class='fa-solid fa-trash-can'></i></button>
+        </td>
+      </tr>`;
+      tableBody.insertAdjacentHTML('beforeend', rowHtml);
+    });
+  };
+</script>

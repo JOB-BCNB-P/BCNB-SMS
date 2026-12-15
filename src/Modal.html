@@ -1,0 +1,812 @@
+<div aria-live="polite" aria-atomic="true" class="position-relative">
+  <div id="toast-container" class="toast-container position-fixed"></div>
+</div>
+
+<div id="customLoader" class="loader-wrapper" style="display:none">
+  <div class="loader-backdrop"></div>
+  <div class="loader">
+    <div class="box">
+      <div class="logo">
+        <img id="loaderLogo" src="https://cdn.jsdelivr.net/gh/iceciiez/Office-Supplies/Logo Thai.png"
+          alt="Loading Logo">
+      </div>
+    </div>
+    <div class="box"></div>
+    <div class="box"></div>
+    <div class="box"></div>
+    <div class="box"></div>
+  </div>
+</div>
+
+<div class="modal fade" id="claimsDataModal" data-bs-backdrop="static" data-bs-keyboard="false" tabindex="-1"
+  aria-labelledby="claimsDataModalLabel" aria-hidden="true">
+  <div class="modal-dialog modal-dialog-centered modal-sm">
+    <div class="modal-content rounded-5">
+      <div class="modal-body p-4 text-center">
+        <h1><i class="bx bxs-error-circle bx-tada bx-lg" style="color: var(--bs-red); font-weight: bold;"></i></h1>
+        <h3 class="mb-0 fw-bold mt-2">คุณยืนยันหรือไม่!</h3>
+        <h5 class="mb-0 fw-light fs-6 opacity-50 mt-2">คุณรับการแจ้งเคลมนี้หรือไม่ ?</h5>
+        <div class="mt-2">
+          <button type="button" class="btn upload-button" id="confirmClaims">ใช่, ต้องการ</button>
+          <button type="button" class="btn close-button" id="xconfirmClaims" data-bs-dismiss="modal">ยกเลิก</button>
+        </div>
+      </div>
+    </div>
+  </div>
+</div>
+
+<div class="modal fade" id="DelDataModal" data-bs-backdrop="static" data-bs-keyboard="false" tabindex="-1"
+  aria-labelledby="DelDataModalLabel" aria-hidden="true">
+  <div class="modal-dialog modal-dialog-centered modal-sm">
+    <div class="modal-content rounded-5">
+      <div class="modal-body p-4 text-center">
+        <h1><i class="bx bxs-error-circle bx-tada bx-lg" style="color: var(--bs-red); font-weight: bold;"></i></h1>
+        <h3 class="mb-0 fw-bold mt-2">คุณยืนยันหรือไม่!</h3>
+        <h5 class="mb-0 fw-light fs-6 opacity-50 mt-2">คุณต้องการลบรายการนี้หรือไม่ ?</h5>
+        <div class="mt-2">
+          <button type="button" class="btn upload-button" id="confirmBtnDel">ใช่, ต้องการ</button>
+          <button type="button" class="btn close-button" id="xDelconfirmData" data-bs-dismiss="modal">ยกเลิก</button>
+        </div>
+      </div>
+    </div>
+  </div>
+</div>
+
+<div class="modal fade" id="clearDataChatModal" data-bs-backdrop="static" data-bs-keyboard="false" tabindex="-1"
+  aria-labelledby="clearDataChatModalLabel" aria-hidden="true">
+  <div class="modal-dialog modal-dialog-centered modal-sm">
+    <div class="modal-content rounded-5">
+      <div class="modal-body p-4 text-center">
+        <h1><i class="bx bxs-error-circle bx-tada bx-lg" style="color: var(--bs-red); font-weight: bold;"></i></h1>
+        <h3 class="mb-0 fw-bold mt-2">คุณยืนยันหรือไม่!</h3>
+        <h5 class="mb-0 fw-light fs-6 opacity-50 mt-2">คุณต้องการล้างข้อความนี้หรือไม่ ?</h5>
+        <div class="mt-2">
+          <button type="button" class="btn upload-button" id="confirmBtnDataChat">ใช่, ต้องการ</button>
+          <button type="button" class="btn close-button" id="xDelconfirmDataChat"
+            data-bs-dismiss="modal">ยกเลิก</button>
+        </div>
+      </div>
+    </div>
+  </div>
+</div>
+
+<div class="modal fade" id="logoutModal" data-bs-backdrop="static" data-bs-keyboard="false" tabindex="-1"
+  aria-hidden="true">
+  <div class="modal-dialog modal-dialog-centered modal-sm">
+    <div class="modal-content rounded-5">
+      <div class="modal-body p-4 text-center">
+        <h1><i class="bx bxs-error-circle bx-tada bx-lg" style="color: var(--bs-red); font-weight: bold;"></i></h1>
+        <h2 class="mb-0 fw-bold mt-2">ออกจากระบบ!</h2>
+        <h5 class="mb-0 fw-light fs-6 opacity-50 mt-2">คุณต้องการออกจากระบบหรือไม่ ?</h5>
+        <div class="mt-2">
+          <button type="button" class="btn upload-button" data-bs-dismiss="modal"
+            onclick="logoutUsers()">ออกจากระบบ</button>
+          <button type="button" class="btn close-button" id="xlogoutModal" data-bs-dismiss="modal">ยกเลิก</button>
+        </div>
+      </div>
+    </div>
+  </div>
+</div>
+
+<div class="modal fade" id="settingSystemModal1" data-bs-backdrop="static" data-bs-keyboard="false" tabindex="-1"
+  aria-labelledby="settingSystemModal1Label" aria-hidden="true">
+  <div class="modal-dialog modal-dialog-centered">
+    <div class="modal-content">
+      <div class="modal-body p-4">
+        <div class="d-flex justify-content-between align-items-center mb-1">
+          <h5 class="text-center mt-2" style="color: var(--bs-blue); font-weight: bold;">🧑‍🦱 กำหนดสิทธิ์</h5>
+          <button type="button" class="btn close-button" data-bs-dismiss="modal">
+            <i class="fa-solid fa-xmark"></i>
+          </button>
+        </div>
+        <div class="custom-table-responsive">
+          <table class="table table-sm">
+            <thead>
+              <tr>
+                <th scope="col" class="text-center">#</th>
+                <th scope="col" class="text-center">เมนู</th>
+                <th scope="col" class="text-center" style="color: var(--box1)">SuperAdmin</th>
+                <th scope="col" class="text-center" style="color: var(--box2)">Admin</th>
+                <th scope="col" class="text-center" style="color: var(--box3)">SuperUser</th>
+                <th scope="col" class="text-center" style="color: var(--box4)">User</th>
+                <th scope="col" class="text-center" style="color: var(--bs-purple)">Student</th>
+              </tr>
+            </thead>
+            <tbody id="menuRenderSetMenu"></tbody>
+          </table>
+        </div>
+      </div>
+    </div>
+  </div>
+</div>
+
+<div class="modal fade" id="settingSystemModal2" data-bs-backdrop="static" data-bs-keyboard="false" tabindex="-1"
+  aria-labelledby="settingSystemModal2Label" aria-hidden="true">
+  <div class="modal-dialog modal-dialog-centered">
+    <div class="modal-content">
+      <div class="modal-body p-4">
+        <div class="d-flex justify-content-between align-items-center mb-1">
+          <h5 class="text-center mt-2" style="color: var(--bs-blue); font-weight: bold;">🛠️ ตั้งค่าระบบ</h5>
+          <button type="button" class="btn close-button" data-bs-dismiss="modal">
+            <i class="fa-solid fa-xmark"></i>
+          </button>
+        </div>
+        <div class="row mt-2">
+          <div class="col-md-12">
+            <div class="mb-2">
+              <label for="test1" class="form-label">📂 Setting(Folder)</label>
+              <input type="text" class="form-control" id="setData1">
+            </div>
+          </div>
+          <div class="col-md-12">
+            <div class="mb-2">
+              <label for="test1" class="form-label">📂 Setting(FolderMember)</label>
+              <input type="text" class="form-control" id="setData2">
+            </div>
+          </div>
+          <div class="col-md-12">
+            <div class="mb-2">
+              <label for="test1" class="form-label">📂 Setting(Material_DB)</label>
+              <input type="text" class="form-control" id="setData3">
+            </div>
+          </div>
+          <div class="col-md-12">
+            <div class="mb-2">
+              <label for="test1" class="form-label">📂 Setting(SheetSetting)</label>
+              <input type="text" class="form-control" id="setData4">
+            </div>
+          </div>
+          <div class="col-md-12">
+            <div class="mb-2">
+              <label for="test1" class="form-label">🏞️ Logo</label>
+              <input type="text" class="form-control" id="setData5">
+            </div>
+          </div>
+          <div class="col-md-12">
+            <div class="mb-2">
+              <label for="test1" class="form-label">🏢 Name-System</label>
+              <input type="text" class="form-control" id="setData6">
+            </div>
+          </div>
+          <div class="col-md-12">
+            <div class="mb-2">
+              <label for="test1" class="form-label">🏢 Name-Eng</label>
+              <input type="text" class="form-control" id="setData7">
+            </div>
+          </div>
+        </div>
+      </div>
+      <div class="modal-footer">
+        <button type="submit" class="btn save-button w-100" onclick="addSetting();">ตั้งค่าระบบ</button>
+      </div>
+    </div>
+  </div>
+</div>
+
+<div class="modal" id="proFileSettingModal" tabindex="-1" aria-labelledby="proFileSettingModalLabel" aria-hidden="true">
+  <div class="modal-dialog modal-dialog-centered modal-lg">
+    <div class="modal-content">
+      <div class="modal-body p-4">
+        <div class="menu-wrapper-radio">
+          <div id="profile_setting1" class="menu-radio-item" data-bs-target="#NewProfileModal" data-bs-toggle="modal">
+            <i class="menu-icon fa-regular fa-address-card"></i>
+            <span class="menu-label">โปรไฟล์</span>
+          </div>
+          <div id="profile_setting1" class="menu-radio-item" data-bs-target="#NewSigModal" data-bs-toggle="modal">
+            <i class="menu-icon fa-solid fa-signature"></i>
+            <span class="menu-label">รูปลายเซ็น</span>
+          </div>
+          <div id="profile_setting2" class="menu-radio-item" data-bs-target="#userChangePwModal" data-bs-toggle="modal">
+            <i class="menu-icon fa-solid fa-unlock"></i>
+            <span class="menu-label">รหัสผ่าน</span>
+          </div>
+          <div id="profile_setting3" class="menu-radio-item" data-bs-target="#logoutModal" data-bs-toggle="modal">
+            <i class="menu-icon fa-solid fa-right-from-bracket"></i>
+            <span class="menu-label">ออกจากระบบ</span>
+          </div>
+        </div>
+      </div>
+    </div>
+  </div>
+</div>
+
+<div class="modal fade" id="addSettingModal" data-bs-backdrop="static" data-bs-keyboard="false" tabindex="-1"
+  aria-labelledby="addSettingModalLabel" aria-hidden="true">
+  <div class="modal-dialog modal-dialog-centered">
+    <div class="modal-content">
+      <div class="modal-body p-4">
+        <div class="d-flex justify-content-between align-items-center mb-1">
+          <h5 id="addSettingTitle" class="text-center mt-2" style="color: var(--bs-blue); font-weight: bold;">🛠️ ประเภท
+          </h5>
+          <button type="button" class="btn close-button" data-bs-dismiss="modal">
+            <i class="fa-solid fa-xmark"></i>
+          </button>
+        </div>
+        <form id="formaddSetting" class="mt-2 mb-2">
+          <input type="text" class="form-control" id="addsetDataKey" name="addsetDataKey" hidden>
+          <div class="form-group">
+            <div class="input-group">
+              <input type="text" class="form-control" id="addsetData1" name="addsetData1" placeholder="กรุณากรอกข้อมูล"
+                required>
+              <button type="button" class="btn save-button" onclick="submitAddSetting();"><i
+                  class="fa-solid fa-floppy-disk"></i> บันทึก</button>
+            </div>
+          </div>
+        </form>
+        <table class="table table-sm">
+          <thead>
+            <tr>
+              <th class="text-center">ID</th>
+              <th class="text-center">รายการ</th>
+              <th class="text-center"></th>
+            </tr>
+          </thead>
+          <tbody id="tableSetting"></tbody>
+        </table>
+      </div>
+    </div>
+  </div>
+</div>
+
+<div class="modal fade" id="itmeMaterialCartModal" data-bs-backdrop="static" data-bs-keyboard="false" tabindex="-1"
+  aria-labelledby="itmeMaterialCartModalLabel" aria-hidden="true">
+  <div class="modal-dialog modal-dialog-centered">
+    <div class="modal-content">
+      <div class="modal-body p-4">
+        <div class="d-flex justify-content-between align-items-center mb-1">
+          <h5 class="text-center mt-2" style="color: var(--bs-blue); font-weight: bold;">📦 รายการที่เลือก</h5>
+          <button type="button" class="btn close-button" data-bs-dismiss="modal">
+            <i class="fa-solid fa-xmark"></i>
+          </button>
+        </div>
+        <div id="selectedOrderMaterial"></div>
+        <form id="additmeMaterial">
+          <input type="text" class="form-control" id="dataItemMaterialKey" name="dataItemMaterialKey" readonly hidden>
+        </form>
+      </div>
+      <div class="modal-footer">
+        <button type="button" class="btn upload-button" id="confirmMaterial" style="display:none;"
+          onclick="saveMaterial()">ยืนยันรายการ</button>
+        <button type="button" class="btn close-button" id="cancelconfirmMaterial" style="display:none;"
+          onclick="clearMaterial()">ยกเลิกรายการ</button>
+      </div>
+    </div>
+  </div>
+</div>
+
+<div class="modal fade" id="qrScannerModal" data-bs-backdrop="static" data-bs-keyboard="false" tabindex="-1"
+  aria-labelledby="qrScannerModalLabel" aria-hidden="true">
+  <div class="modal-dialog modal-dialog-centered">
+    <div class="modal-content">
+      <div class="modal-body p-4">
+        <div class="d-flex justify-content-between align-items-center mb-1">
+          <h5 class="text-center mt-2" style="color: var(--bs-blue); font-weight: bold;">📷 สแกน QR Code</h5>
+          <button type="button" class="btn close-button" data-bs-dismiss="modal" onclick="stopQRCodeScanner();">
+            <i class="fa-solid fa-xmark"></i>
+          </button>
+        </div>
+        <div id="qr-reader" style="width: 100%; min-height: 300px;"></div>
+      </div>
+    </div>
+  </div>
+</div>
+
+<div class="modal fade" id="recordUsersModal" data-bs-backdrop="static" data-bs-keyboard="false" tabindex="-1"
+  aria-labelledby="recordUsersModalLabel" aria-hidden="true">
+  <div class="modal-dialog modal-dialog-centered">
+    <div class="modal-content">
+      <div class="modal-body p-4">
+        <div class="d-flex justify-content-between align-items-center mb-1">
+          <h5 class="text-center mt-2" style="color: var(--bs-blue); font-weight: bold;">🔍 ประวัติผู้ใช้งาน</h5>
+          <button type="button" class="btn close-button" data-bs-dismiss="modal">
+            <i class="fa-solid fa-xmark"></i>
+          </button>
+        </div>
+        <div class="custom-table-responsive">
+          <table class="table table-sm">
+            <thead>
+              <tr>
+                <th class="text-center">#</th>
+                <th class="text-center">วันที่</th>
+                <th class="text-center">IP Address</th>
+                <th class="text-center">สถานะ</th>
+              </tr>
+            </thead>
+            <tbody id="tablerecordUsers"></tbody>
+          </table>
+        </div>
+      </div>
+    </div>
+  </div>
+</div>
+
+<div class="modal" id="NewProfileModal" tabindex="-1" aria-labelledby="NewProfileModalLabel" aria-hidden="true">
+  <div class="modal-dialog modal-dialog-centered">
+    <div class="modal-content">
+      <div class="modal-body p-4">
+        <div style="display: flex; flex-direction: column; align-items: center; justify-content: center;">
+          <label for="regictorNewImg"
+            style="width: 250px; height: 250px; overflow: hidden; border-radius: 50%; box-shadow: 0 0 5px rgba(0, 0, 0, 0.3); border:3px solid white;"
+            class="mb-3">
+            <img id="regictorNewPreview" src="https://img2.pic.in.th/pic/vsvds.png" alt="รูปประจำตัว"
+              style="width: 100%; height: 100%; object-fit: cover;">
+          </label>
+          <input type="file" name="regictorNewImg" id="regictorNewImg" style="display:none">
+        </div>
+        <center>
+          <div class="mt-2">
+            <button type="button" class="btn save-button w-50" onclick="saveUploadProfile()">บันทึก</button>
+          </div>
+        </center>
+      </div>
+    </div>
+  </div>
+</div>
+
+<div class="modal" id="NewSigModal" tabindex="-1" aria-labelledby="NewSigModalLabel" aria-hidden="true">
+  <div class="modal-dialog modal-dialog-centered modal-sm">
+    <div class="modal-content">
+      <div class="modal-body p-4">
+        <div class="d-flex justify-content-between align-items-center mb-1">
+          <h5 class="text-center mt-2" style="color: var(--bs-blue); font-weight: bold;" id="textChange">✒️
+            เปลี่ยนรูปลายเซ็น</h5>
+          <button type="button" class="btn close-button" id="xbtnUserChangePwModal" data-bs-dismiss="modal">
+            <i class="fa-solid fa-xmark"></i>
+          </button>
+        </div>
+        <center>
+          <div class="row mt-2">
+            <div class="col-md-6 text-center">
+              <a for="signatureCanvas" class="form-label mt-2"></a>
+              <canvas id="signatureCanvas" class="rounded-4 shadow" style="width: 250px;"></canvas>
+            </div>
+            <div class="col-md-12 text-center mt-2">
+              <span><i class="fa-solid fa-palette text-success"></i> เปลี่ยนสี <input type="color" id="colorPickerA"
+                  class="color-picker"></span>
+            </div>
+          </div>
+          <div class="row col-md-6">
+            <button class="btn close-button mt-2" name="clear-signature" id="clearButtonA"><i
+                class="fa-solid fa-eraser"></i> ล้าง</button>
+            <button type="button" class="btn save-button mt-2" onclick="saveUploadSig()">บันทึก</button>
+          </div>
+        </center>
+      </div>
+    </div>
+  </div>
+</div>
+
+<div class="modal fade" id="userChangePwModal" data-bs-backdrop="static" data-bs-keyboard="false" tabindex="-1"
+  aria-labelledby="userChangePwModalLabel" aria-hidden="true">
+  <div class="modal-dialog modal-dialog-centered">
+    <div class="modal-content">
+      <div class="modal-body p-4">
+        <div class="d-flex justify-content-between align-items-center mb-1">
+          <h5 class="text-center mt-2" style="color: var(--bs-blue); font-weight: bold;" id="textChange">🔐
+            เปลี่ยนรหัสผ่าน</h5>
+          <button type="button" class="btn close-button" id="xbtnUserChangePwModal" data-bs-dismiss="modal">
+            <i class="fa-solid fa-xmark"></i>
+          </button>
+        </div>
+        <div class="mb-2">
+          <label for="ChangePasswordA" class="form-label">กรอกรหัสผ่านใหม่ <span class="text-danger">*</span></label>
+          <div class="input-group">
+            <input class="form-control" type="password" id="ChangePasswordA" placeholder="กรุณายืนยันรหัสผ่านใหม่">
+            <button type="button" class="btn save-button" id="showChangeAPassword">
+              <i class="fa fa-eye" id="toggleIconChangeA"></i>
+            </button>
+          </div>
+        </div>
+        <div class="mb-2">
+          <label for="ChangePasswordB" class="form-label">ยืนยันรหัสผ่านใหม่ <span class="text-danger">*</span></label>
+          <div class="input-group">
+            <input class="form-control" type="password" id="ChangePasswordB" placeholder="กรุณายืนยันรหัสผ่านใหม่">
+            <button type="button" class="btn save-button" id="showChangeBPassword">
+              <i class="fa fa-eye" id="toggleIconChangeB"></i>
+            </button>
+          </div>
+        </div>
+      </div>
+      <div class="modal-footer">
+        <button type="button" class="btn save-button w-100" onclick="changePassword()">ยืนยัน</button>
+      </div>
+    </div>
+  </div>
+</div>
+
+<div class="modal fade" id="barcodePreviewModal" data-bs-backdrop="static" data-bs-keyboard="false" tabindex="-1"
+  aria-labelledby="barcodePreviewModalLabel" aria-hidden="true">
+  <div class="modal-dialog modal-xl modal-dialog-scrollable">
+    <div class="modal-content">
+      <div class="modal-body p-4">
+        <div class="d-flex justify-content-between align-items-center mb-1">
+          <h5 class="text-center mt-2" style="color: var(--bs-blue); font-weight: bold;">🖨️ พรีวิวบาร์โค้ดวัสดุ</h5>
+          <button type="button" class="btn close-button" data-bs-dismiss="modal">
+            <i class="fa-solid fa-xmark"></i>
+          </button>
+        </div>
+        <div class="d-flex flex-wrap justify-content-between align-items-center mb-3">
+          <div class="d-flex flex-wrap align-items-center gap-3">
+            <div class="d-flex align-items-center gap-2">
+              <label for="barcodeColumnCount" class="form-label mb-0">🧩 จำนวนคอลัมน์:</label>
+              <select id="barcodeColumnCount" class="form-select form-select-sm" style="width: auto;"
+                onchange="renderBarcodePreview()">
+                <option value="2">2</option>
+                <option value="3" selected>3</option>
+                <option value="4">4</option>
+              </select>
+            </div>
+            <div class="d-flex align-items-center gap-2">
+              <label for="barcodeQtyAll" class="form-label mb-0">🖨️ จำนวนต่อรายการ:</label>
+              <input type="number" id="barcodeQtyAll" min="1" value="1" style="width: 80px;"
+                class="form-control form-control-sm" onchange="updateAllQty()">
+            </div>
+            <div class="form-check form-check-inline mb-0">
+              <input class="form-check-input" type="checkbox" id="showName" checked onchange="renderBarcodePreview()">
+              <label class="form-check-label" for="showName">ชื่อสินค้า</label>
+            </div>
+            <div class="form-check form-check-inline mb-0">
+              <input class="form-check-input" type="checkbox" id="showPrice" checked onchange="renderBarcodePreview()">
+              <label class="form-check-label" for="showPrice">ราคา</label>
+            </div>
+            <div class="form-check form-check-inline mb-0">
+              <input class="form-check-input" type="checkbox" id="showBarcode" checked
+                onchange="renderBarcodePreview()">
+              <label class="form-check-label" for="showBarcode">บาร์โค้ด</label>
+            </div>
+          </div>
+
+          <div class="mt-2 mt-md-0">
+            <button class="btn save-button" onclick="printBarcodes()">🖨️ พิมพ์บาร์โค้ด</button>
+          </div>
+        </div>
+        <div id="barcodePreviewContainer" class="d-flex flex-wrap justify-content-center gap-2"></div>
+      </div>
+    </div>
+  </div>
+</div>
+
+<div class="modal fade" id="registerUsersModal" data-bs-backdrop="static" data-bs-keyboard="false" tabindex="-1"
+  aria-labelledby="registerUsersModalLabel" aria-hidden="true">
+  <div class="modal-dialog modal-dialog-centered">
+    <div class="modal-content">
+      <div class="modal-body p-4">
+        <div class="d-flex justify-content-between align-items-center mb-1">
+          <h5 class="text-center mt-2" style="color: var(--bs-blue); font-weight: bold;">🙋 จัดการผู้ใช้งาน</h5>
+          <button type="button" class="btn close-button" onclick="closeRegistor();">
+            <i class="fa-solid fa-xmark"></i>
+          </button>
+        </div>
+        <form id="addRegicter">
+          <input type="text" class="form-control" id="registerDataID" name="registerDataID" hidden>
+          <div class="row mt-4">
+            <div class="col-md-12">
+              <div class="d-flex align-items-center justify-content-center">
+                <div
+                  style="width: 150px; height: 150px; overflow: hidden; border-radius: 50%; box-shadow: 0 0 5px rgba(0, 0, 0, 0.3); border:3px solid white;"
+                  class="mb-3">
+                  <img id="regictorPreview" src="https://img2.pic.in.th/pic/vsvds.png" alt="รูปประจำตัว"
+                    style="width: 100%; height: 100%; object-fit: cover;">
+                </div>
+                <input type="file" name="regictorImg" id="regictorImg" style="display:none">
+              </div>
+              <div class="mb-3">
+                <label class="control-label">ชื่อผู้ใช้งาน <span class="text-danger">*</span></label>
+                <input type="email" class="form-control" id="registerData1" name="registerData1"
+                  placeholder="กรุณากรอกEmail" required>
+              </div>
+              <div class="mb-3">
+                <label class="form-label">รหัสผ่าน <span class="text-danger">*</span></label>
+                <div class="input-group">
+                  <input type="password" class="form-control" id="registerData2" name="registerData2"
+                    placeholder="ไม่ต้องกรอก (เข้าสู่ระบบด้วย Google)">
+                  <button class="btn save-button" type="button" onclick="password_showAdd_hide()">
+                    <i class="fa-regular fa-eye" id="showadd_eye"></i>
+                    <i class="fa-regular fa-eye-slash d-none" id="hideadd_eye"></i>
+                  </button>
+                </div>
+              </div>
+              <div class="mb-3">
+                <label class="control-label">ชื่อ สกุล <span class="text-danger">*</span></label>
+                <input type="text" class="form-control" id="registerData3" name="registerData3"
+                  placeholder="กรุณากรอกชื่อและนามสกุล" required>
+              </div>
+              <div class="mb-3">
+                <label class="control-label">หน่วยงาน <span class="text-danger">*</span></label>
+                <select class="form-select" id="registerData4" name="registerData4" required></select>
+              </div>
+              <div class="mb-3">
+                <label class="control-label">ฝ่าย <span class="text-danger">*</span></label>
+                <select class="form-select" id="registerData5" name="registerData5" required></select>
+              </div>
+              <div class="mb-3">
+                <label class="control-label">Status <span class="text-danger">*</span></label>
+                <select class="form-select" id="registerData6" name="registerData6" required>
+                  <option selected value="">กรุณาเลือกรายการ</option>
+                  <option value="SuperAdmin">🕵️ SuperAdmin</option>
+                  <option value="Admin">🧑‍💻 Admin</option>
+                  <option value="SuperUser">🧑‍💼 SuperUser</option>
+                  <option value="User">🙎 User</option>
+                  <option value="Student">🎓 Student (นักศึกษา)</option>
+                </select>
+              </div>
+            </div>
+            <div class="col-md-12">
+              <div class="mb-2">
+                <div class="d-flex align-items-center justify-content-center mb-2">
+                  <label for="regictorImg" class="btn clear-button w-100">อัพโหลดรูปคลิกที่นี่</label>
+                </div>
+                <div id="reviewdivprofile"></div>
+              </div>
+            </div>
+          </div>
+        </form>
+      </div>
+      <div class="modal-footer">
+        <button type="submit" class="btn save-button w-100" onclick="submitRegisterForm()">บันทึก</button>
+      </div>
+    </div>
+  </div>
+</div>
+
+<div class="modal fade" id="material_DBModal" data-bs-backdrop="static" data-bs-keyboard="false" tabindex="-1">
+  <div class="modal-dialog modal-dialog-centered">
+    <div class="modal-content">
+      <div class="modal-body p-4">
+        <div class="d-flex justify-content-between align-items-center mb-1">
+          <h5 class="text-center mt-2" style="color: var(--bs-blue); font-weight: bold;">📦 รายละเอียด</h5>
+          <button type="button" class="btn close-button" data-bs-dismiss="modal">
+            <i class="fa-solid fa-xmark"></i>
+          </button>
+        </div>
+        <div class="row">
+          <div class="col-md-6 text-center">
+            <img id="detailMaterialImage" src="" alt="รูปภาพวัสดุ" class="product-image rounded"
+              style="max-width: 100%; object-fit: cover;">
+            <div class="mt-2">
+              <svg id="detailMaterialBarcode" style="height: 40px;"></svg>
+            </div>
+          </div>
+          <div class="col-md-6">
+            <h5 id="detailMaterialName" class="fw-bold mt-2" style="color: var(--bs-green);"></h5>
+            <p id="detailMaterialCode" class="mb-1 text-muted" style="font-size: 14px;"></p>
+            <p id="detailMaterialCategory" class="mb-1 text-muted" style="font-size: 14px;"></p>
+            <p id="detailMaterialQty" class="mb-1 text-muted" style="font-size: 14px;"></p>
+            <p id="detailMaterialPrice" class="mb-1 text-muted" style="font-size: 14px;"></p>
+            <p id="detailMaterialExpire" class="mb-1 text-muted" style="font-size: 14px;"></p>
+            <p id="detailMaterialUpdate" class="mb-1 text-muted" style="font-size: 14px;"></p>
+            <p id="detailMaterialDesc" class="mt-2" style="font-size: 14px;"></p>
+
+            <div id="detailMaterialButtonContainer" class="mt-3"></div>
+          </div>
+        </div>
+      </div>
+    </div>
+  </div>
+</div>
+
+<div class="modal fade" id="regisMaterial_DBModal" data-bs-backdrop="static" data-bs-keyboard="false" tabindex="-1"
+  aria-labelledby="regisMaterial_DBModalLabel" aria-hidden="true">
+  <div class="modal-dialog modal-dialog-centered">
+    <div class="modal-content">
+      <div class="modal-body p-4">
+        <div class="d-flex justify-content-between align-items-center mb-1">
+          <h5 class="text-center mt-2" style="color: var(--bs-blue); font-weight: bold;">📦 จัดการวัสดุ</h5>
+          <button type="button" class="btn close-button" onclick="closeFormMaterial_DB();">
+            <i class="fa-solid fa-xmark"></i>
+          </button>
+        </div>
+        <form id="addMaterial_DB">
+          <input type="text" class="form-control" id="dataMaterialKey" name="dataMaterialKey" readonly hidden>
+          <div class="row mt-2">
+            <div class="col-md-12 text-center">
+              <img id="regisImgMaterialPreview" src="https://img2.pic.in.th/pic/vsvds.png" alt="รูปประจำตัว"
+                class="img-fluid w-100 rounded shadow mb-2">
+              <label for="regisImgMaterial" class="btn upload-button w-100"><i class="fa-solid fa-upload"></i>
+                อัปโหลดรูปวัสดุ</label>
+              <input type="file" id="regisImgMaterial" name="myregisImgMaterial" style="display: none;">
+            </div>
+          </div>
+          <div class="row mt-2">
+            <div class="col-md-12">
+              <div class="mb-1">
+                <label class="control-label">หมวดหมู่ <span class="text-danger">*</span></label>
+                <select class="form-select" id="dataMaterial1" name="dataMaterial1" required></select>
+              </div>
+            </div>
+          </div>
+          <div class="row mt-2">
+            <div class="col-md-12">
+              <div class="mb-1">
+                <label class="control-label">รายการ <span class="text-danger">*</span></label>
+                <input type="text" class="form-control" id="dataMaterial2" name="dataMaterial2"
+                  placeholder="กรุณากรอกรายการวัสดุ" required>
+              </div>
+            </div>
+          </div>
+          <div class="row mt-2">
+            <div class="col-md-12">
+              <div class="mb-1">
+                <label class="control-label">จำนวนวัสดุ <span class="text-danger">*</span></label>
+                <input type="number" class="form-control" id="dataMaterial3" name="dataMaterial3"
+                  placeholder="กรุณากรอกจำนวนวัสดุ" required>
+              </div>
+            </div>
+          </div>
+          <div class="row mt-2">
+            <div class="col-md-12">
+              <div class="mb-1">
+                <label class="control-label">หน่วยนับ <span class="text-danger">*</span></label>
+                <select class="form-select" id="dataMaterial4" name="dataMaterial4" required></select>
+              </div>
+            </div>
+          </div>
+          <div class="row mt-2">
+            <div class="col-md-12">
+              <div class="mb-1">
+                <label class="control-label">ราคา/หน่วย <span class="text-danger">*</span></label>
+                <input type="number" class="form-control" id="dataMaterial5" name="dataMaterial5"
+                  placeholder="กรุณากรอกราคาต่อหน่วย" step="0.01" min="0">
+              </div>
+            </div>
+          </div>
+          <div class="row mt-2">
+            <div class="col-md-12">
+              <div class="mb-1">
+                <label class="control-label">จำนวน(ขั้นต่ำ) <span class="text-danger">*</span></label>
+                <input type="number" class="form-control" id="dataMaterial6" name="dataMaterial6"
+                  placeholder="กรุณากรอกจำนวน(ขั้นต่ำ)">
+              </div>
+            </div>
+          </div>
+          <div class="row mt-2">
+            <div class="col-md-12">
+              <div class="mb-1">
+                <label class="control-label">จำนวน(ขั้นสูง) <span class="text-danger">*</span></label>
+                <input type="number" class="form-control" id="dataMaterial7" name="dataMaterial7"
+                  placeholder="กรุณากรอกจำนวน(ขั้นสูง)">
+              </div>
+            </div>
+          </div>
+          <div class="row mt-2">
+            <div class="col-md-12">
+              <div class="mb-1">
+                <label class="control-label">สถานที่ <span class="text-danger">*</span></label>
+                <input type="text" class="form-control" id="dataMaterial8" name="dataMaterial8"
+                  placeholder="กรุณากรอกสถานที่" required>
+              </div>
+            </div>
+          </div>
+          <div class="row mt-2">
+            <div class="col-md-12">
+              <div class="mb-1">
+                <label class="control-label">รายละเอียดวัสดุ <span class="text-danger">*</span></label>
+                <textarea type="text" class="form-control" id="dataMaterial9" name="dataMaterial9" rows="2"
+                  placeholder="กรุณากรอกรายละเอียดวัสดุ" required></textarea>
+              </div>
+            </div>
+          </div>
+          <div class="row mt-2">
+            <div class="col-md-12">
+              <div class="mb-1">
+                <label class="control-label">วันที่หมดอายุ <span class="text-danger">*</span></label>
+                <input type="date" class="form-control" id="dataMaterial10" name="dataMaterial10">
+              </div>
+            </div>
+          </div>
+        </form>
+      </div>
+      <div class="modal-footer">
+        <button type="submit" class="btn save-button w-100" onclick="submitFormMaterial_DB()">บันทึก</button>
+      </div>
+    </div>
+  </div>
+</div>
+
+<div class="modal fade" id="stockUpdateModal" data-bs-backdrop="static" data-bs-keyboard="false" tabindex="-1"
+  aria-labelledby="stockUpdateModalLabel" aria-hidden="true">
+  <div class="modal-dialog modal-dialog-centered">
+    <div class="modal-content">
+      <div class="modal-body p-4">
+        <div class="d-flex justify-content-between align-items-center mb-1">
+          <h5 class="text-center mt-2" style="color: var(--bs-blue); font-weight: bold;">📦 ปรับสต็อกวัสดุ</h5>
+          <button type="button" class="btn close-button" data-bs-dismiss="modal">
+            <i class="fa-solid fa-xmark"></i>
+          </button>
+        </div>
+        <div class="row" id="stockAdjustList"></div>
+      </div>
+      <div class="modal-footer">
+        <button type="button" class="btn save-button w-100" onclick="submitUpadteStock()">บันทึกการปรับสต็อก</button>
+      </div>
+    </div>
+  </div>
+</div>
+
+<div class="modal fade" id="trackingStatusModal" tabindex="-1" aria-labelledby="trackingStatusModalLabel"
+  aria-hidden="true">
+  <div class="modal-dialog modal-dialog-centered">
+    <div class="modal-content">
+      <div class="modal-body">
+        <div id="trackingContainer" class="p-2"></div>
+      </div>
+    </div>
+  </div>
+</div>
+
+<div class="modal fade" id="recordMaterialModal" data-bs-backdrop="static" data-bs-keyboard="false" tabindex="-1"
+  aria-labelledby="recordMaterialModalLabel" aria-hidden="true">
+  <div class="modal-dialog modal-dialog-centered modal-lg">
+    <div class="modal-content">
+      <div class="modal-body p-4">
+        <div class="d-flex justify-content-between align-items-center mb-1">
+          <h5 class="text-center mt-2" style="color: var(--bs-blue); font-weight: bold;">📦 ประวัติการเบิก/คืนวัสดุ</h5>
+          <button type="button" class="btn close-button" data-bs-dismiss="modal">
+            <i class="fa-solid fa-xmark"></i>
+          </button>
+        </div>
+        <div class="custom-table-responsive">
+          <table class="table table-sm">
+            <thead>
+              <tr>
+                <th class="text-center">#</th>
+                <th class="text-center">วันที่</th>
+                <th class="text-center">จำนวน</th>
+                <th class="text-center">เลขที่ใบเบิก</th>
+                <th class="text-center">สถานะ</th>
+              </tr>
+            </thead>
+            <tbody id="tablerecordMaterial"></tbody>
+          </table>
+        </div>
+      </div>
+    </div>
+  </div>
+</div>
+
+<div class="modal fade" id="detailMaterialModal" data-bs-backdrop="static" data-bs-keyboard="false" tabindex="-1"
+  aria-labelledby="detailMaterialModalLabel" aria-hidden="true">
+  <div class="modal-dialog modal-dialog-centered">
+    <div class="modal-content">
+      <div class="modal-body p-4">
+        <div class="d-flex justify-content-between align-items-center mb-1">
+          <h5 class="text-center mt-2" style="color: var(--bs-blue); font-weight: bold;">📦 รายละเอียดวัสดุ</h5>
+          <button type="button" class="btn close-button" data-bs-dismiss="modal">
+            <i class="fa-solid fa-xmark"></i>
+          </button>
+        </div>
+        <div id="viewOrderMaterialContainer"></div>
+      </div>
+    </div>
+  </div>
+</div>
+
+<div class="modal fade" id="approveMaterialModal" data-bs-backdrop="static" data-bs-keyboard="false" tabindex="-1"
+  aria-labelledby="approveMaterialModalLabel" aria-hidden="true">
+  <div class="modal-dialog modal-dialog-centered">
+    <div class="modal-content">
+      <div class="modal-body p-4">
+        <div class="d-flex justify-content-between align-items-center mb-1">
+          <h5 class="text-center mt-2" style="color: var(--bs-blue); font-weight: bold;">📦 รายการที่เลือกอนุมัติ</h5>
+          <button type="button" class="btn close-button" onclick="clearMaterialApp()">
+            <i class="fa-solid fa-xmark"></i>
+          </button>
+        </div>
+        <div id="selectedApproveMaterial"></div>
+        <form id="appitmeMaterial">
+          <input type="text" class="form-control" id="dataItemMaterialAppKey" name="dataItemMaterialAppKey" readonly
+            hidden>
+          <input type="hidden" id="approverLevel" name="approverLevel">
+        </form>
+      </div>
+      <div class="modal-footer">
+        <button type="button" class="btn upload-button" onclick="saveMaterialApp(true)">
+          <i class="fa-solid fa-check"></i> อนุมัติ
+        </button>
+        <button type="button" class="btn close-button" onclick="saveMaterialApp(false)">
+          <i class="fa-solid fa-xmark"></i> ไม่อนุมัติ
+        </button>
+      </div>
+    </div>
+  </div>
+</div>

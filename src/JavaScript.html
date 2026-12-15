@@ -1,0 +1,687 @@
+<!-- jquery -->
+<script src="https://code.jquery.com/jquery-3.7.1.js"></script>
+<!-- Bootstrap -->
+<script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/js/bootstrap.bundle.min.js"
+    integrity="sha384-YvpcrYf0tY3lHB60NNkmXc5s9fDVZLESaAA55NDzOxhy9GkcIdslK1eN7N6jIeHz"
+    crossorigin="anonymous"></script>
+<!-- SweetAlret -->
+<script src="//cdn.jsdelivr.net/npm/sweetalert2@11"></script>
+<script
+    src="https://cdn.jsdelivr.net/npm/gasparesganga-jquery-loading-overlay@2.1.7/dist/loadingoverlay.min.js"></script>
+<!-- jsbarcode -->
+<script src="https://cdn.jsdelivr.net/npm/jsbarcode@3.11.5/dist/JsBarcode.all.min.js"></script>
+<!-- qrcode -->
+<script src="https://unpkg.com/html5-qrcode"></script>
+<!-- apexcharts -->
+<script src="https://cdn.jsdelivr.net/npm/apexcharts"></script>
+<!-- Export -->
+<script src="https://cdnjs.cloudflare.com/ajax/libs/xlsx/0.17.1/xlsx.full.min.js"></script>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/pdfmake/0.1.68/pdfmake.min.js"></script>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/pdfmake/0.1.68/vfs_fonts.js"></script>
+
+<script>
+    // [แก้] ย้าย Modal ที่อยู่ในหน้าย่อยไปไว้ใต้ <body> ก่อนเปิด — กัน Modal ค้าง/โดนฉากหลังสีเทาทับจนกดไม่ได้
+    $(document).on('show.bs.modal', '.modal', function () {
+        if (this.parentElement !== document.body) document.body.appendChild(this);
+    });
+
+    var signaturePadUser = new SignaturePad(document.getElementById('signatureCanvas'));
+    var clearButtonA = document.getElementById('clearButtonA');
+    var colorPickerA = document.getElementById('colorPickerA');
+    var currentColorA = '#000000';
+    clearButtonA.addEventListener('click', function () {
+        signaturePadUser.clear();
+    });
+    colorPickerA.addEventListener('input', function () {
+        currentColorA = colorPickerA.value;
+        signaturePadUser.penColor = currentColorA;
+    });
+
+    pdfMake.fonts = {
+        THSarabunNew: {
+            normal: 'https://sanwithz.github.io/font/THSarabunNew.ttf',
+            bold: 'https://sanwithz.github.io/font/THSarabunNewBold.ttf',
+            italics: 'https://sanwithz.github.io/font/THSarabunNewItalic.ttf',
+        }
+    };
+
+    $(document).ready(function () {
+        $('.sidebar').addClass('collapsed');
+        $('.sidebar-dropdown-menu').slideUp('fast');
+
+        $('.sidebar-menu-item.has-dropdown > a, .sidebar-dropdown-menu-item.has-dropdown > a').click(function (e) {
+            e.preventDefault();
+            $('.sidebar-dropdown-menu').css('overflow-y', 'hidden');
+            if (!($(this).parent().hasClass('focused'))) {
+                $(this).parent().parent().find('.sidebar-dropdown-menu').slideUp('fast');
+                $(this).parent().parent().find('.has-dropdown').removeClass('focused');
+            }
+            $(this).next().slideToggle('fast');
+            $(this).parent().toggleClass('focused');
+        });
+
+        $('.sidebar-menu-item > a').click(function (e) {
+            if (!$(this).parent().hasClass('has-dropdown')) {
+                if (window.innerWidth < 768) {
+                    $('.sidebar').addClass('collapsed');
+                }
+
+                $(this).closest('.sidebar-dropdown-menu').slideUp('fast');
+                $(this).closest('.has-dropdown').removeClass('focused');
+            }
+        });
+
+        $('.sidebar-toggle').click(function () {
+            $('.sidebar').toggleClass('collapsed');
+
+            $('.sidebar.collapsed').mouseleave(function () {
+                $('.sidebar-dropdown-menu').slideUp('fast');
+                $('.sidebar-menu-item.has-dropdown, .sidebar-dropdown-menu-item.has-dropdown').removeClass('focused');
+            });
+        });
+
+        $('.sidebar-overlay').click(function () {
+            $('.sidebar').addClass('collapsed');
+            $('.sidebar-dropdown-menu').slideUp('fast');
+            $('.sidebar-menu-item.has-dropdown, .sidebar-dropdown-menu-item.has-dropdown').removeClass('focused');
+        });
+
+        if (window.innerWidth < 768) {
+            $('.sidebar').addClass('collapsed');
+        }
+    });
+
+    let systemData = {};
+
+    const updateSystemDisplay = (data) => {
+        systemData = {
+            nameEng: data[6],
+            nameThai: data[5],
+            logoUrl: data[4]
+        };
+
+        $("#textLoginEng").text(systemData.nameEng);
+        $("#textLoginthai").text(systemData.nameThai);
+        $("#logoLogin").attr("src", systemData.logoUrl);
+        $("#textSystemEng").text(systemData.nameEng);
+        $("#textSystemThai").text(systemData.nameThai);
+        $("#loaderLogo").attr("src", systemData.logoUrl);
+        if (systemData.nameEng) document.title = systemData.nameEng;
+        if (systemData.logoUrl) { let l = document.querySelector('link[rel="icon"]'); if (!l) { l = document.createElement('link'); l.rel = 'icon'; document.head.appendChild(l); } l.href = systemData.logoUrl; }
+    };
+
+
+    // [GitHub] ชุดโหลดข้อมูลหลังเข้าสู่ระบบ (เดิมทำตอนเปิดหน้า เพราะ Apps Script รู้ตัวผู้ใช้ตั้งแต่แรก)
+    const smsLoadAfterLogin = () => {
+        showGetDataLogUsers();
+        updateAllDropdowns();
+        showGetDataUsers();
+        reviewdivprofile();
+        return loadingAPI().then(() => { $("#customLoader").hide(); });
+    };
+
+    $(document).ready(function () {
+        $("#customLoader").show();
+        google.script.run.withSuccessHandler(data => {
+            data.forEach((value, index) => {
+                $(`#setData${index + 1}`).val(value);
+            });
+            updateSystemDisplay(data);
+            // [GitHub] โหลดข้อมูลเฉพาะเมื่อเข้าสู่ระบบแล้ว (ยังไม่ล็อกอินจะโหลดหลังเข้าสู่ระบบแทน)
+            smsSession().then(function (s) {
+                if (!s || localStorage.getItem('isLoggedIn') !== 'true') { $("#customLoader").hide(); return; }
+                smsLoadAfterLogin();
+            });
+        }).withFailureHandler(function () { $("#customLoader").hide(); }).getSet();
+    });
+
+    const addSetting = () => {
+        $("#customLoader").show();
+        let data = {};
+        for (let i = 1; i <= 7; i++) {
+            data[`set${i}`] = document.getElementById(`setData${i}`).value;
+        }
+        google.script.run.withSuccessHandler(response => {
+            $("#xModalsetting").click();
+            google.script.run.withSuccessHandler(data => {
+                updateSystemDisplay(data);
+            }).getSet();
+            $("#customLoader").hide();
+            createToast("🛠️ บันทึกการตั้งค่าสำเร็จ", 1);
+        }).settingGS(data);
+    };
+
+    const loadingAPI = async () => {
+        const isLoggedIn = localStorage.getItem('isLoggedIn');
+        if (isLoggedIn !== 'true') {
+            $("#pageformLogin").show();
+            $("#dashboardPage").hide();
+            $("#customLoader").hide();
+            return;
+        }
+
+        $("#pageformLogin").hide();
+        $("#dashboardPage").show();
+        $("#customLoader").show();
+
+        try {
+            // 🔸 กลุ่มแรก
+            await Promise.all([
+                showGetDataUsers(),
+                showGetDataStting(),
+                showGetDataMaterial(),
+                showGetOrderMaterial(),
+                showGetDataUsersMenu()
+            ]);
+
+            // 🔸 กลุ่มที่สอง
+            await Promise.all([
+                showGetDataLogMaterialOrder(),
+                showGetDataLogMaterial_DB()
+            ]);
+
+            // 🔸 กลุ่มที่สาม
+            updateCountsDashboard(allDataMaterial, allOrderMaterial);
+            startOrderMaterialTime();
+            $("#customLoader").hide();
+
+        } catch (err) {
+            console.error("❌ โหลดข้อมูลบางส่วนล้มเหลว:", err);
+            $("#customLoader").hide();
+            createToast("❌ โหลดข้อมูลล้มเหลว", 3);
+        }
+    };
+
+    const setDisPlayMenu = (status, menuItems) => {
+        const allMenuItems = Object.keys(menuItems);
+        allMenuItems.forEach(id => {
+            const element = document.getElementById(id);
+            if (element) {
+                element.style.display = "none";
+            }
+        });
+        for (const item in menuItems) {
+            if (menuItems[item][status]) {
+                const element = document.getElementById(item);
+                if (element) {
+                    element.style.display = "block";
+                }
+            }
+        }
+        syncSidebarGroups();
+    }
+
+    document.addEventListener("DOMContentLoaded", function () {
+        const isLoggedIn = localStorage.getItem('isLoggedIn');
+        if (isLoggedIn !== 'true') {
+            localStorage.removeItem('uiduser');
+            localStorage.removeItem('username');
+            localStorage.removeItem('password');
+            localStorage.removeItem('fullname');
+            localStorage.removeItem('department');
+            localStorage.removeItem('group');
+            localStorage.removeItem('level');
+            localStorage.removeItem('imgUser');
+            localStorage.removeItem('sigUser');
+            localStorage.removeItem('status');
+            localStorage.removeItem('isLoggedIn');
+        } else {
+            let datauser = {
+                uiduser: localStorage.getItem('uiduser'),
+                username: localStorage.getItem('username'),
+                password: localStorage.getItem('password'),
+                fullname: localStorage.getItem('fullname'),
+                department: localStorage.getItem('department'),
+                group: localStorage.getItem('group'),
+                level: localStorage.getItem('level'),
+                imgUser: localStorage.getItem('imgUser'),
+                sigUser: localStorage.getItem('sigUser'),
+                status: localStorage.getItem('status')
+            };
+            google.script.run.withSuccessHandler(function (menuItems) {
+                setDisPlayMenu(datauser.level, menuItems);
+            }).getMenuItems();
+            loginUserSuc(datauser);
+        }
+
+        // [Supabase] ลบรหัสผ่านที่เคยจดจำไว้ในเบราว์เซอร์ (ไม่ใช้รหัสผ่านแล้ว)
+        localStorage.removeItem('passwordSave');
+        localStorage.removeItem('password');
+
+        // [GitHub] เพิ่งกลับจากหน้าเลือกบัญชี Google → เข้าสู่ระบบอัตโนมัติ
+        let pendingLogin = false;
+        try { pendingLogin = sessionStorage.getItem('smsLoginPending') === '1'; sessionStorage.removeItem('smsLoginPending'); } catch (e) {}
+        if (isLoggedIn !== 'true' && window.smsSession) {
+            smsSession().then(function (s) { if (s && pendingLogin) loginUsers(); });
+        }
+
+        // [Supabase] ตรวจสอบบัญชี Google ปัจจุบันกับข้อมูลที่จำไว้ ถ้าไม่ตรง/ถูกระงับ ให้ออกจากระบบ
+        if (isLoggedIn === 'true') {
+            google.script.run.withSuccessHandler(function (res) {
+                if (typeof res === 'object' && res !== null && res.uiduser === localStorage.getItem('uiduser')) {
+                    ['fullname', 'department', 'group', 'level', 'imgUser', 'sigUser'].forEach(k => localStorage.setItem(k, res[k] || ''));
+                    return;
+                }
+                ['uiduser', 'username', 'fullname', 'department', 'group', 'level', 'imgUser', 'sigUser', 'status', 'isLoggedIn', 'currentPage', 'smsToken']
+                    .forEach(k => localStorage.removeItem(k));
+                $("#dashboardPage").hide();
+                $("#pageformLogin").show();
+                createToast(typeof res === 'string' ? res : "🔒 กรุณาเข้าสู่ระบบอีกครั้ง", 3);
+            }).checkUsers('', '', '__silent__', navigator.userAgent);
+        }
+
+        const storedUsername = localStorage.getItem("usernameSave");
+        const storedPassword = localStorage.getItem("passwordSave");
+        const storedChecked = localStorage.getItem("checked");
+
+        if (storedUsername) {
+            document.getElementById("loginusername").value = storedUsername;
+        }
+        if (storedPassword) {
+            document.getElementById("loginpassword").value = storedPassword;
+        }
+        if (storedChecked === "checked") {
+            document.getElementById("rememberMe").checked = true;
+        }
+    });
+
+    const generateDeviceId = () => {
+        const deviceId = `device-${Math.random().toString(36).substr(2, 9)}`;
+        localStorage.setItem('deviceId', deviceId);
+        return deviceId;
+    };
+
+    const getIPAddress = async () => {
+        try {
+            const ipAPI = "//api.ipify.org?format=json";
+            const response = await fetch(ipAPI);
+            const data = await response.json();
+            return data.ip;
+        } catch (e) {
+            return "";
+        }
+    }
+
+    // [GitHub] เรียกหลังกลับจากหน้าเลือกบัญชี Google (มีเซสชัน Supabase แล้ว)
+    const loginUsers = async (ev) => {
+        if (ev && ev.preventDefault) ev.preventDefault();
+        $("#customLoader").show();
+
+        const usernameCheck = $("#loginusername").val();
+        const passwordCheck = $("#loginpassword").val();
+        const rememberMe = document.getElementById("rememberMe");
+        const ipCheck = await getIPAddress();
+        const userAgent = navigator.userAgent;
+
+        google.script.run.withSuccessHandler(function (datauser) {
+            $("#customLoader").hide();
+
+            if (typeof datauser === 'object' && datauser !== null) {
+                // ⬇️ เดิมทำหลังยืนยัน OTP — ตอนนี้ทำเลย
+                createToast("🔓 เข้าสู่ระบบสำเร็จ " + (datauser.fullname || ''), 1);
+                localStorage.setItem('uiduser', datauser.uiduser);
+                localStorage.setItem('username', datauser.username);
+                localStorage.removeItem('password');
+                localStorage.setItem('fullname', datauser.fullname);
+                localStorage.setItem('department', datauser.department);
+                localStorage.setItem('group', datauser.group);
+                localStorage.setItem('level', datauser.level);
+                localStorage.setItem('imgUser', datauser.imgUser);
+                localStorage.setItem('sigUser', datauser.sigUser);
+                localStorage.setItem('status', datauser.status);
+                localStorage.setItem('isLoggedIn', 'true');
+
+                if (rememberMe && rememberMe.checked) {
+                    localStorage.setItem('usernameSave', $("#loginusername").val());
+                    localStorage.setItem('passwordSave', $("#loginpassword").val());
+                    localStorage.setItem('checked', 'checked');
+                } else {
+                    localStorage.removeItem('usernameSave');
+                    localStorage.removeItem('passwordSave');
+                    localStorage.removeItem('checked');
+                }
+
+                // ไปหน้าแดชบอร์ด + โหลดเมนู
+                loginUserSuc(datauser);
+                google.script.run.withSuccessHandler(function (menuItems) {
+                    setDisPlayMenu(datauser.level, menuItems);
+                }).getMenuItems();
+
+                smsLoadAfterLogin();
+            } else {
+                createToast(typeof datauser === 'string' ? datauser : "❌ ไม่พบข้อมูลผู้ใช้งาน กรุณาตรวจสอบอีกครั้ง", 3);
+                if (window.smsSignOut) smsSignOut();   // บัญชีใช้ไม่ได้ → ออกจากเซสชัน ให้เลือกบัญชีใหม่ได้
+            }
+        }).withFailureHandler(function (err) {
+            $("#customLoader").hide();
+            createToast("❌ " + (err && err.message ? err.message : err), 3);
+        }).checkUsers(usernameCheck, passwordCheck, ipCheck, userAgent);
+    };
+
+
+    const loginUserSuc = (datauser) => {
+        $("#pageformLogin").hide();
+        $("#dashboardPage").show();
+        $('#user-show0').html(datauser.uiduser);
+        $('#user-show1').html(datauser.fullname);
+        $('#user-show2').html(datauser.fullname);
+        $('#user-username1').html(datauser.username);
+        $('#user-show3').html(datauser.department);
+        $('#user-show4').html(datauser.level);
+        $('#user-show5').html(datauser.sigUser);
+        $('#user-show6').html(datauser.group);
+        $('#picadmin1').attr('src', datauser.imgUser);
+        $('#picadmin2').attr('src', datauser.imgUser);
+        $('#picadmin3').attr('src', datauser.imgUser);
+        $('#regictorNewPreview').attr('src', datauser.imgUser);
+    };
+
+    const logoutUsers = async () => {
+        $("#customLoader").show();
+        if (localStorage.getItem('isLoggedIn') === 'true') {
+            const uidGeneral = localStorage.getItem('uiduser');
+            const usernameGeneral = localStorage.getItem('username');
+            const ipCheck = await getIPAddress();
+            const userAgent = navigator.userAgent;
+            google.script.run.withSuccessHandler(function () {
+                $("#customLoader").hide();
+
+                const usernameSave = localStorage.getItem('usernameSave');
+                const passwordSave = localStorage.getItem('passwordSave');
+                const checkedSave = localStorage.getItem('checked');
+                localStorage.removeItem('uiduser');
+                localStorage.removeItem('username');
+                localStorage.removeItem('password');
+                localStorage.removeItem('fullname');
+                localStorage.removeItem('department');
+                localStorage.removeItem('group');
+                localStorage.removeItem('level');
+                localStorage.removeItem('imgUser');
+                localStorage.removeItem('sigUser');
+                localStorage.removeItem('status');
+                localStorage.removeItem('isLoggedIn');
+                localStorage.removeItem('currentPage');
+                localStorage.removeItem('tempDatauser');
+                // [GitHub] ออกจากเซสชัน Supabase Auth
+                if (window.smsSignOut) smsSignOut();
+
+                if (checkedSave === "checked") {
+                    localStorage.setItem('usernameSave', usernameSave);
+                    localStorage.setItem('passwordSave', passwordSave);
+                    localStorage.setItem('checked', checkedSave);
+                }
+
+                $('#picadmin1').attr('src', "");
+                $('#picadmin2').attr('src', "");
+                $('#picadmin3').attr('src', "");
+                $("#dashboardPage").hide();
+                $("#pageformLogin").show();
+
+                const loginForm = document.getElementById('formLogin');
+                const registerForm = document.getElementById('formRegister');
+                const otpPage = document.getElementById('otpPage');
+
+                loginForm.classList.remove('animate__animated', 'animate__fadeOut', 'animate__fadeIn');
+                registerForm.classList.remove('animate__animated', 'animate__fadeOut', 'animate__fadeIn');
+                otpPage.classList.remove('animate__animated', 'animate__fadeOut', 'animate__fadeIn');
+
+                registerForm.classList.add('d-none');
+                otpPage.classList.add('d-none');
+
+                loginForm.classList.remove('d-none');
+                loginForm.classList.add('animate__animated', 'animate__fadeIn');
+                $("#otpInput1, #otpInput2, #otpInput3, #otpInput4, #otpInput5, #otpInput6").val('');
+
+                createToast("🔓 ออกจากระบบสำเร็จ", 1);
+            }).checkLogoutUsers(uidGeneral, usernameGeneral, ipCheck, userAgent);
+        } else {
+            $("#customLoader").hide();
+            createToast("❌ ไม่สามารถออกจากระบบได้", 0);
+        }
+    };
+
+    const createToast = (message, status, delay = 1000 * 5) => {
+        const toast = document.createElement('div');
+        toast.className = 'border-0';
+        toast.classList.add('toast', 'show');
+        toast.setAttribute('role', 'alert');
+        toast.setAttribute('aria-live', 'assertive');
+        toast.setAttribute('aria-atomic', 'true');
+
+        if (status == 1) {
+            toast.style.backgroundColor = 'var(--bs-blue)';
+            toast.style.color = 'var(--bs-white)';
+        } else if (status == 0) {
+            toast.style.backgroundColor = 'var(--bs-red)';
+            toast.style.color = 'var(--bs-white)';
+        } else if (status == 2) {
+            toast.style.backgroundColor = 'var(--bs-green)';
+            toast.style.color = 'var(--bs-white)';
+        } else if (status == 3) {
+            toast.style.backgroundColor = 'var(--bs-purple)';
+            toast.style.color = 'var(--bs-white)';
+        } else if (status == 4) {
+            toast.style.backgroundColor = 'var(--bs-blue)';
+            toast.style.color = 'var(--bs-white)';
+        }
+
+        const header = document.createElement('div');
+        header.classList.add('toast-header', 'rounded-bottom-0');
+
+        const img = document.createElement('img');
+        img.src = systemData.logoUrl || 'https://cdn.jsdelivr.net/gh/iceciiez/Office-Supplies/Logo Thai.png';
+        img.classList.add('rounded', 'me-2');
+        img.style.width = '20px';
+        img.alt = 'Logo';
+
+        const strong = document.createElement('strong');
+        strong.classList.add('me-auto');
+        strong.innerText = systemData.nameEng || '';
+
+        const small = document.createElement('small');
+        small.classList.add('text-body-secondary');
+        let secondsElapsed = 0;
+        small.innerText = `ตอนนี้`;
+
+        const interval = setInterval(() => {
+            secondsElapsed += 1;
+            small.innerText = `${secondsElapsed} วินาทีที่แล้ว`;
+        }, 1000);
+
+        const button = document.createElement('button');
+        button.type = 'button';
+        button.classList.add('btn-close');
+        button.setAttribute('data-bs-dismiss', 'toast');
+        button.setAttribute('aria-label', 'Close');
+        button.onclick = () => {
+            toast.remove();
+            clearInterval(interval);
+        };
+
+        header.append(img, strong, small, button);
+
+        const body = document.createElement('div');
+        body.classList.add('toast-body');
+        body.style.fontSize = '14px';
+        body.innerText = message;
+
+        toast.append(header, body);
+
+        document.getElementById('toast-container').appendChild(toast);
+
+        setTimeout(() => {
+            toast.classList.remove('show');
+            toast.addEventListener('transitionend', () => {
+                toast.remove();
+                clearInterval(interval);
+            });
+        }, delay);
+    };
+
+    const updateAllDropdowns = () => {
+        const dropdownsConfig = [
+            { functionName: 'selectAgency', selectIds: ['regisAgency', 'registerData4'] },
+            { functionName: 'selectDepartment', selectIds: ['regisDepartment', 'registerData5'] },
+            { functionName: 'selectCategory', selectIds: ['dataMaterial1'] },
+            { functionName: 'selectUnit', selectIds: ['dataMaterial4'] }
+        ];
+        const updatePromises = dropdownsConfig.map(config => {
+            return new Promise((resolve) => {
+                updateDropdowns(config.functionName, config.selectIds, resolve);
+            });
+        });
+
+        Promise.all(updatePromises)
+            .then(() => {
+                console.log("อัปเดต dropdown ทั้งหมดเสร็จสิ้น");
+            })
+            .catch(error => {
+                console.error("เกิดข้อผิดพลาดในการอัปเดต dropdown:", error);
+            });
+    };
+
+    const updateDropdowns = (functionName, selectIds, resolve) => {
+        google.script.run
+            .withSuccessHandler((options) => {
+                populateSelectElements(selectIds, options);
+                if (resolve) resolve();
+            })
+            .withFailureHandler((error) => {
+                console.error(`เกิดข้อผิดพลาดในการโหลดข้อมูล dropdown ${functionName}:`, error);
+                if (resolve) resolve();
+            })
+        [functionName]();
+    };
+
+    const populateSelectElements = (selectIds, options) => {
+        selectIds.forEach(selectId => {
+            let selectElement = document.getElementById(selectId);
+            if (selectElement) {
+                const selectedValue = selectElement.value;
+
+                selectElement.innerHTML = '';
+
+                let defaultOption = document.createElement("option");
+                defaultOption.value = "";
+                defaultOption.text = "กรุณาเลือกรายการ";
+                defaultOption.selected = true;
+                selectElement.appendChild(defaultOption);
+
+                options.forEach(optionText => {
+                    let option = document.createElement("option");
+                    option.value = optionText;
+                    option.text = optionText;
+                    selectElement.appendChild(option);
+                });
+
+                if (selectedValue && options.includes(selectedValue)) {
+                    selectElement.value = selectedValue;
+                }
+            }
+        });
+    };
+
+    function dataHasChanged(newData, oldData) {
+        if (!oldData || newData.length !== oldData.length) return true;
+        return JSON.stringify(newData) !== JSON.stringify(oldData);
+    }
+
+    // ===================== [ใหม่] 3 คลังวัสดุ =====================
+    const MODULES = {
+        office:  { name: 'วัสดุสำนักงาน', color: 'var(--bs-blue)', menus: ['manuLi2', 'manuLi3', 'manuLi4', 'manuLi5'] },
+        medsci:  { name: 'วัสดุวิทยาศาสตร์การแพทย์', color: '#0e9384', menus: ['manuLi20', 'manuLi21', 'manuLi22', 'manuLi23'] },
+        nondrug: { name: 'เวชภัณฑ์ที่ไม่ใช่ยา', color: '#c4320a', menus: ['manuLi30', 'manuLi31', 'manuLi32', 'manuLi33'] }
+    };
+    let currentModule = MODULES[localStorage.getItem('currentModule')] ? localStorage.getItem('currentModule') : 'office';
+
+    const updateModuleBanners = () => {
+        const m = MODULES[currentModule];
+        document.querySelectorAll('[data-mod-banner]').forEach(el => {
+            el.innerHTML = `<span class="mod-dot" style="background:${m.color}"></span> คลัง: <b>${m.name}</b>`;
+            el.style.borderLeftColor = m.color;
+        });
+    };
+
+    /** เปิดหน้าของคลัง (page 2 = เบิก, 3 = อนุมัติ, 4 = ข้อมูลการเบิก, 5 = จัดการคลัง) */
+    const openModule = (mod, page) => {
+        if (!MODULES[mod]) mod = 'office';
+        if (mod !== currentModule) {
+            currentModule = mod;
+            localStorage.setItem('currentModule', mod);
+            if (typeof applyModuleFilter === 'function') applyModuleFilter();
+        }
+        changePage(page);
+    };
+
+    const changePage = (data) => {
+        data = parseInt(data, 10) || 1;
+        localStorage.setItem('currentPage', data);
+        if (!(data >= 1 && data <= 6)) data = 1;
+        for (let i = 1; i <= 6; i++) {
+            $("#page" + i).toggle(i === data);
+        }
+        let menuId = 'manuLi' + data;
+        if (data >= 2 && data <= 5) menuId = MODULES[currentModule].menus[data - 2];
+        $('.sidebar-menu-item').removeClass('active-home').addClass('active-setting');
+        $("#" + menuId).removeClass('active-setting').addClass('active-home');
+        openSidebarGroupOf(menuId);
+        $(".sidebar-menu-item:last").removeClass('active-setting active-home').addClass('active-close');
+        updateModuleBanners();
+        if (window.innerWidth < 768) {
+            $('.sidebar').addClass('collapsed');
+        }
+    }
+
+    // ===================== [ใหม่] เมนูด้านซ้ายแบบกดขยายลง (เปิดได้ทีละหมวด) =====================
+    let sidebarOpenGroup = localStorage.getItem('sbOpenGroup') || '';
+    const applySidebarGroups = () => {
+        document.querySelectorAll('.sidebar-menu-item[data-group]').forEach(li => li.classList.toggle('grp-hide', li.dataset.group !== sidebarOpenGroup));
+        document.querySelectorAll('.grp-toggle').forEach(h => { h.classList.toggle('open', h.dataset.group === sidebarOpenGroup); h.setAttribute('aria-expanded', h.dataset.group === sidebarOpenGroup); });
+    };
+    const toggleSidebarGroup = (g) => {
+        sidebarOpenGroup = sidebarOpenGroup === g ? '' : g;
+        localStorage.setItem('sbOpenGroup', sidebarOpenGroup);
+        applySidebarGroups();
+    };
+    const openSidebarGroupOf = (menuId) => {
+        const li = document.getElementById(menuId);
+        if (li && li.dataset.group && li.dataset.group !== sidebarOpenGroup) {
+            sidebarOpenGroup = li.dataset.group;
+            localStorage.setItem('sbOpenGroup', sidebarOpenGroup);
+        }
+        applySidebarGroups();
+    };
+
+    /** ซ่อนหัวข้อกลุ่มเมนูที่ไม่มีเมนูย่อยให้เห็น */
+    const syncSidebarGroups = () => {
+        document.querySelectorAll('.sidebar-menu-divider[data-group]').forEach(h => {
+            const g = h.dataset.group;
+            const any = [...document.querySelectorAll('.sidebar-menu-item[data-group="' + g + '"]')].some(li => li.style.display !== 'none');
+            h.style.display = any ? '' : 'none';
+        });
+    };
+
+    // ===================== [ใหม่] โหมดมืด =====================
+    const applyTheme = (t) => {
+        document.documentElement.setAttribute('data-bs-theme', t);
+        try { localStorage.setItem('sms-theme', t); } catch (e) { }
+        const btn = document.getElementById('themeToggle');
+        if (btn) btn.innerHTML = t === 'dark' ? '<i class="ri-sun-line"></i>' : '<i class="ri-moon-line"></i>';
+        if (btn) btn.title = t === 'dark' ? 'โหมดสว่าง' : 'โหมดมืด';
+        if (typeof renderDashboardCharts === 'function' && typeof allOrderMaterial !== 'undefined' && allOrderMaterial.length) renderDashboardCharts(allOrderMaterial, true);
+    };
+    const toggleTheme = () => applyTheme(document.documentElement.getAttribute('data-bs-theme') === 'dark' ? 'light' : 'dark');
+    (() => {
+        let t = null;
+        try { t = localStorage.getItem('sms-theme'); } catch (e) { }
+        if (!t) t = window.matchMedia && window.matchMedia('(prefers-color-scheme: dark)').matches ? 'dark' : 'light';
+        applyTheme(t);
+    })();
+
+    const savedPage = localStorage.getItem('currentPage');
+    if (savedPage) {
+        changePage(parseInt(savedPage));
+    } else {
+        changePage(1);
+    }
+</script>

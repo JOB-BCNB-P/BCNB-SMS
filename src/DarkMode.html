@@ -1,0 +1,136 @@
+<!-- CS/darkmode — โหมดมืด + สไตล์เพิ่มเติมของระบบรุ่นใหม่ (ใส่ต่อจาก CS/css) -->
+<style>
+  /* ---------- ส่วนเสริมที่ใช้ทั้งสองโหมด ---------- */
+  .mod-dot { display: inline-block; width: 8px; height: 8px; border-radius: 50%; margin-right: 4px; vertical-align: middle; }
+  .module-banner { margin: 10px 0 0; padding: 6px 12px; border-left: 4px solid var(--bs-blue); border-radius: 8px;
+    background: var(--bs-body-bg); font-size: 14px; box-shadow: 0 1px 2px rgba(16, 24, 40, .06); }
+  .theme-toggle { border: 1px solid var(--bs-border-color); border-radius: 999px; padding: 2px 10px; line-height: 1.4; }
+  .theme-toggle:hover { background: var(--bs-tertiary-bg); }
+
+  /* เมนูด้านซ้ายแบบกดขยายลงทีละหมวด */
+  .grp-toggle { display: flex; align-items: center; gap: 4px; cursor: pointer; user-select: none; border-radius: 8px; padding: 6px 8px !important; }
+  .grp-toggle:hover { background: var(--bs-tertiary-bg); }
+  .grp-toggle .grp-label { flex: 1; }
+  .grp-toggle .grp-chev { transition: transform .2s; font-size: 16px; }
+  .grp-toggle.open .grp-chev { transform: rotate(180deg); }
+  .grp-toggle.open { color: var(--bs-blue); }
+  /* ซ่อนเมนูย่อยของหมวดที่หุบ (เลื่อนหุบแบบนุ่มนวล ไม่ใช้ display:none เพื่อไม่ชนกับการซ่อนตามสิทธิ์) */
+  .sidebar-menu-item[data-group] { max-height: 64px; overflow: hidden;
+    transition: max-height .28s ease, opacity .22s ease, margin .28s ease, padding .28s ease; }
+  .sidebar:not(.collapsed) .sidebar-menu-item.grp-hide,
+  .sidebar.collapsed:hover .sidebar-menu-item.grp-hide { max-height: 0; opacity: 0; margin-top: 0 !important; margin-bottom: 0 !important;
+    padding-top: 0 !important; padding-bottom: 0 !important; pointer-events: none; }
+  /* ไอคอนประจำหมวด */
+  .grp-toggle .grp-ico { font-size: 17px; width: 22px; display: inline-block; text-align: center; margin-right: 4px; vertical-align: -2px; }
+  .grp-toggle .grp-label { display: inline-flex; align-items: center; gap: 2px; min-width: 0; }
+  .grp-toggle .grp-label-text { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+
+  /* แถบเมนูโหมดย่อ (เหลือไอคอน): แสดงเฉพาะไอคอนหมวด 1 อันต่อหมวด เรียงชิดกัน ไม่มีช่องว่าง
+     เอาเมาส์ชี้เพื่อกางเมนูเต็ม แล้วกดหัวข้อเพื่อขยายเมนูย่อย */
+  @media (min-width: 768px) {
+    .sidebar.collapsed:not(:hover) .sidebar-menu-item[data-group] { max-height: 0; opacity: 0; margin: 0 !important; padding: 0 !important; pointer-events: none; }
+    .sidebar.collapsed:not(:hover) .grp-toggle { opacity: 1 !important; visibility: visible !important; justify-content: center;
+      margin: 6px 4px !important; padding: 10px 0 !important; font-size: 0 !important; border-radius: 10px; }
+    .sidebar.collapsed:not(:hover) .grp-toggle .grp-label-text,
+    .sidebar.collapsed:not(:hover) .grp-toggle .grp-chev { display: none; }
+    .sidebar.collapsed:not(:hover) .grp-toggle .grp-ico { margin: 0; font-size: 20px; width: auto; color: var(--bs-body-color); }
+    .sidebar.collapsed:not(:hover) .grp-toggle.open { background: var(--bs-blue); }
+    .sidebar.collapsed:not(:hover) .grp-toggle.open .grp-ico { color: #fff; }
+    .sidebar.collapsed:not(:hover) .sidebar-menu { padding-top: 6px !important; }
+  }
+  /* ตอนแถบย่อเหลือไอคอน (ไม่ได้ชี้) ซ่อนลูกศร */
+  .sidebar.collapsed:not(:hover) .grp-chev { display: none; }
+  .sidebar-menu-item[data-group] { padding-left: 6px; }
+
+  /* ---------- ข้อความไม่ซ้อนกัน ---------- */
+  .filter-button:has(.badge) { padding-right: 52px; }                       /* ตัวเลขบนปุ่มกรองไม่ทับข้อความ */
+  .dashboard-top-stat { padding: 14px 58px 14px 16px !important; }        /* ไอคอนบนการ์ดสถิติไม่ทับตัวเลข/ข้อความ */
+  .dashboard-stat-icon { width: 36px !important; height: 36px !important; right: 14px !important; }
+  .dashboard-stat-label { white-space: normal; line-height: 1.3; }
+  .dashboard-stat-value { white-space: nowrap; line-height: 1.2; font-size: clamp(18px, 1.5vw, 24px) !important; }
+  #pageReport1 .card-header .col-md-4 { flex: 1 1 auto; width: auto; max-width: 100%; }  /* ช่องวันที่ในรายงานไม่บีบจนตัวอักษรขาด */
+  #pageReport1 .input-group { flex-wrap: nowrap; }
+  #pageReport1 input[type="date"] { min-width: 135px; }
+  .ln-table td, .home-order-table td { overflow-wrap: anywhere; }
+
+  /* ---------- การเคลื่อนไหวแบบนุ่มนวล (Smooth) ---------- */
+  .btn, .filter-button, .home-chip, .grp-toggle, .theme-toggle, .sidebar-menu-item a,
+  .custom-pagination li button, .ln-eq, .home-mod, .form-control, .form-select, .status, .ln-pill {
+    transition: background-color .22s ease, color .22s ease, border-color .22s ease, box-shadow .22s ease, transform .18s ease, opacity .22s ease;
+  }
+  .btn:hover, .filter-button:hover, .home-chip:hover { transform: translateY(-1px); }
+  .btn:active, .filter-button:active, .home-chip:active, .theme-toggle:active { transform: translateY(0) scale(.97); transition-duration: .08s; }
+  .ln-eq:hover, .home-mod:hover { transform: translateY(-3px); box-shadow: 0 8px 20px rgba(16, 24, 40, .10); }
+  body, main, .card, .sidebar, nav { transition: background-color .3s ease, color .3s ease, border-color .3s ease; }
+  @keyframes smsPageIn { from { opacity: 0; transform: translateY(6px); } to { opacity: 1; transform: none; } }
+  /* ใช้ backwards (ไม่ค้างค่า transform หลังจบ) เพื่อไม่ให้ Modal ในหน้าโดนฉากหลังทับ */
+  section[id^="page"] { animation: smsPageIn .28s ease backwards; }
+
+  @media (prefers-reduced-motion: reduce) {
+    .grp-toggle .grp-chev, .sidebar-menu-item[data-group], .btn, .filter-button, .home-chip, .ln-eq, .home-mod, body, main, .card, .sidebar { transition: none !important; }
+    section[id^="page"] { animation: none !important; }
+    .btn:hover, .filter-button:hover, .home-chip:hover, .ln-eq:hover, .home-mod:hover { transform: none; }
+  }
+
+  /* ---------- โหมดมืด (Bootstrap 5.3 data-bs-theme="dark" + ปรับคลาสของระบบเดิม) ---------- */
+  [data-bs-theme="dark"] {
+    --grey: #0f1624;
+    --bs-white: #172133;
+    --text-color: #e6ecf5;
+    --font-color: #c9d4ff;
+    --bs-table: #22355c;
+    --bs-body-bg: #111a2b;
+    --bs-body-color: #e6ecf5;
+    --bs-border-color: #2a3a55;
+    --bs-tertiary-bg: #1d2a40;
+    color-scheme: dark;
+  }
+  [data-bs-theme="dark"] body,
+  [data-bs-theme="dark"] main.bg-light,
+  [data-bs-theme="dark"] .bg-light { background-color: #0d1420 !important; color: #e6ecf5; }
+  [data-bs-theme="dark"] .bg-white,
+  [data-bs-theme="dark"] .card,
+  [data-bs-theme="dark"] .card-header,
+  [data-bs-theme="dark"] .card-footer,
+  [data-bs-theme="dark"] .modal-content,
+  [data-bs-theme="dark"] .sidebar,
+  [data-bs-theme="dark"] nav.bg-white,
+  [data-bs-theme="dark"] .dropdown-menu,
+  [data-bs-theme="dark"] .order-order-card,
+  [data-bs-theme="dark"] .order-member-card { background-color: #172133 !important; color: #e6ecf5; border-color: #2a3a55 !important; }
+  [data-bs-theme="dark"] .text-muted { color: #98a6bd !important; }
+  [data-bs-theme="dark"] .table,
+  [data-bs-theme="dark"] .table > :not(caption) > * > * { background-color: transparent; color: #e6ecf5; border-color: #2a3a55; }
+  [data-bs-theme="dark"] .table thead th,
+  [data-bs-theme="dark"] .custom-table thead th { background-color: #1d2a40 !important; color: #c3cbd8; }
+  [data-bs-theme="dark"] .form-control,
+  [data-bs-theme="dark"] .form-select { background-color: #111a2b; color: #e6ecf5; border-color: #2a3a55; }
+  [data-bs-theme="dark"] .form-control::placeholder { color: #6b7a93; }
+  [data-bs-theme="dark"] .filter-button,
+  [data-bs-theme="dark"] .custom-pagination li button,
+  [data-bs-theme="dark"] .customSet-checkbox,
+  [data-bs-theme="dark"] .customSet-checkbox .checkmark { background: #1d2a40 !important; color: #e6ecf5; border-color: #2a3a55; }
+  [data-bs-theme="dark"] .filter-button.active,
+  [data-bs-theme="dark"] .custom-pagination li.active button { background: var(--bs-blue) !important; color: #fff; }
+  [data-bs-theme="dark"] .order-order-item { border-color: #2a3a55; }
+  [data-bs-theme="dark"] .order-profile-name, [data-bs-theme="dark"] .order-order-id, [data-bs-theme="dark"] .order-order-details, [data-bs-theme="dark"] .order-profile-email { color: #e6ecf5 !important; }
+  [data-bs-theme="dark"] .order-expected-delivery { background-color: #1d2a40; color: #c3cbd8; }
+  [data-bs-theme="dark"] .tracking-icon { background-color: #263247; }
+  [data-bs-theme="dark"] .status.success { background-color: #0d3b26; color: #75e0a7; }
+  [data-bs-theme="dark"] .status.warning { background-color: #3d2a07; color: #fec84b; }
+  [data-bs-theme="dark"] .status.error { background-color: #47160f; color: #fda29b; }
+  [data-bs-theme="dark"] .status.info { background-color: #22355c; color: #9cbcff; }
+  [data-bs-theme="dark"] .sidebar-menu-item a,
+  [data-bs-theme="dark"] .sidebar-menu-divider { color: #c3cbd8; }
+  [data-bs-theme="dark"] .sidebar-menu-item.active-home a { color: #fff; }
+  [data-bs-theme="dark"] .login { background: rgba(23, 33, 51, .85); color: #e6ecf5; }
+  [data-bs-theme="dark"] .login .form-control,
+  [data-bs-theme="dark"] .login .form-select { background: rgba(17, 26, 43, .8); color: #e6ecf5; }
+  [data-bs-theme="dark"] .alert-light { background: #1d2a40; color: #e6ecf5; border-color: #2a3a55; }
+  [data-bs-theme="dark"] .apexcharts-text, [data-bs-theme="dark"] .apexcharts-legend-text, [data-bs-theme="dark"] .apexcharts-title-text { fill: #c3cbd8 !important; color: #c3cbd8 !important; }
+  [data-bs-theme="dark"] .apexcharts-gridline { stroke: #2a3a55; }
+  [data-bs-theme="dark"] .apexcharts-tooltip { background: #172133 !important; color: #e6ecf5 !important; border-color: #2a3a55 !important; }
+  [data-bs-theme="dark"] ::-webkit-scrollbar { background-color: #0f1624; }
+  /* กระดาษ A4 (ตัวอย่างก่อนพิมพ์) ยังเป็นสีขาวเสมอ */
+  [data-bs-theme="dark"] .ln-paper, [data-bs-theme="dark"] .ln-paper * { color-scheme: light; }
+</style>

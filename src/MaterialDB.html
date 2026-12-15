@@ -1,0 +1,891 @@
+<div class="row g-3 mt-2 mb-2">
+  <div class="col-12 col-md-3 mb-2">
+    <div class="card border-0 shadow-sm">
+      <div class="card-header bg-white">
+        <div class="row g-3">
+          <div class="col-12 col-md-12 mb-2 mb-md-0">⚙️ หมวดหมู่</div>
+        </div>
+      </div>
+      <div class="card-body rounded-4">
+        <div id="categoryList"></div>
+      </div>
+    </div>
+  </div>
+  <div class="col-12 col-md-9">
+    <div class="card border-0 shadow-sm">
+      <div class="card-header bg-white">
+        <div class="row g-3">
+          <div class="col-12 col-md-6 mb-2 mb-md-0">🖥️ รายการ</div>
+          <div class="col-12 col-md-6 d-flex flex-wrap justify-content-md-end">
+            <input type="search" id="searchItemMaterial" class="form-control float-sm-end me-2" style="width: 200px;"
+              placeholder="🔍ค้นหารายการ..." oninput="filtersearchItemMaterial()">
+            <button class="btn upload-button btn-sm me-2 mb-2 mb-md-0" id="startQrScanner" onclick="openQrScanner()"><i
+                class="fa-solid fa-qrcode"></i> QR Code</button>
+            <button type="submit" class="btn clear-button btn-sm me-2 mb-2 mb-md-0" onclick="openCartMaterialModal()">
+              <i class="fa-solid fa-cart-shopping"></i>
+              <span class="badge close-button" id="countCart">0</span>
+            </button>
+          </div>
+        </div>
+      </div>
+      <div class="card-body rounded-4">
+        <div id="tableMaterialList"></div>
+        <div class="row mt-1">
+          <div class="col-12 col-md-6 mb-2 mb-md-0 align-items-center" id="paginationMaterialInfo"></div>
+          <div class="col-12 col-md-6 d-flex justify-content-md-end align-items-center">
+            <div id="paginationMaterial"></div>
+          </div>
+        </div>
+      </div>
+    </div>
+  </div>
+</div>
+
+<script>
+  const renderCategories = (data) => {
+    const categoryList = document.getElementById('categoryList');
+    categoryList.innerHTML = '';
+
+    const allButton = document.createElement('button');
+    allButton.className = 'filter-button active';
+    allButton.setAttribute('data-category', 'all');
+    allButton.innerHTML = `📦 ทั้งหมด`;
+    allButton.onclick = () => filterDataMaterial('all');
+    categoryList.appendChild(allButton);
+
+    const usedTypes = new Set(allDataMaterial.map(r => r[1]));
+    data.filter(category => usedTypes.has(category[1])).forEach(category => {
+      const button = document.createElement('button');
+      button.className = 'filter-button';
+      button.setAttribute('data-category', category[1]);
+      button.innerHTML = `⚙️ ${category[1]}`;
+      button.onclick = () => filterDataMaterial(category[1]);
+      categoryList.appendChild(button);
+    });
+  }
+
+  let allDataMaterial = [];      // วัสดุของคลังที่กำลังเปิด
+  let rawDataMaterial = [];      // [ใหม่] วัสดุทุกคลัง (คอลัมน์ [14] = คลัง)
+  let previousDataMaterial = [];
+  const rowModule = (r, idx) => (r && r[idx]) || 'office';
+
+  /** [ใหม่] กรองข้อมูลให้เหลือเฉพาะคลังที่กำลังเปิด แล้ววาดหน้าเดิมใหม่ */
+  const applyMaterialFilter = () => {
+    allDataMaterial = rawDataMaterial.filter(r => rowModule(r, 14) === currentModule);
+    filteredMaterial = [];
+    renderMaterial(allDataMaterial);
+    renderMgrMaterial(allDataMaterial);
+    renderPageMgrMaterial(allDataMaterial.length);
+    filteredMgrMaterial = allDataMaterial;
+    if (typeof allSetCategory !== 'undefined') renderCategories(allSetCategory);
+  };
+  const applyLogFilter = () => {
+    allDataLogMaterial_DB = rawDataLogMaterial.filter(r => rowModule(r, 6) === currentModule);
+    if (typeof renderReportLogMaterialB === 'function') renderReportLogMaterialB(allDataLogMaterial_DB);
+    filteredRpLogMaterialB = allDataLogMaterial_DB;
+  };
+  /** [ใหม่] เรียกเมื่อสลับคลัง */
+  const applyModuleFilter = () => {
+    if (selectedItemsMaterial.length && selectedItemsMaterial.some(i => rowModule(i, 14) !== currentModule)) {
+      selectedItemsMaterial = [];
+      document.getElementById('dataItemMaterialKey').value = '';
+      if (typeof updateCartMaterial === 'function') updateCartMaterial();
+    }
+    applyMaterialFilter();
+    applyLogFilter();
+    if (typeof applyOrderFilter === 'function') applyOrderFilter();
+    if (typeof updateCountsDashboard === 'function') updateCountsDashboard(allDataMaterial, allOrderMaterial);
+    if (typeof changePageReport === 'function') changePageReport(1);
+  };
+  let selectedItemsMaterial = [];
+  let currentPageMaterial = 1;
+  let itemsPerPageMaterial = 10;
+  let filteredMaterial = [];
+
+  const showGetDataMaterial = () => {
+    return new Promise((resolve, reject) => {
+      google.script.run
+        .withSuccessHandler((data) => {
+          const changed = dataHasChanged(data, previousDataMaterial);
+          if (changed) {
+            rawDataMaterial = data;
+            previousDataMaterial = JSON.parse(JSON.stringify(data));
+            applyMaterialFilter();
+          }
+          resolve();
+        })
+        .withFailureHandler((err) => {
+          console.error("โหลดข้อมูลหมวดหมู่ล้มเหลว:", err);
+          reject(err);
+        })
+        .getDataMaterialDB();
+    });
+  };
+
+  let allDataLogMaterial_DB = [];
+  let rawDataLogMaterial = [];   // [ใหม่] ประวัติสต็อกทุกคลัง (คอลัมน์ [6] = คลัง)
+
+  const showGetDataLogMaterial_DB = () => {
+    return new Promise((resolve, reject) => {
+      google.script.run
+        .withSuccessHandler(data => {
+          rawDataLogMaterial = data;
+          applyLogFilter();
+          resolve();
+        })
+        .withFailureHandler(err => {
+          console.error("โหลด LogUsers ล้มเหลว:", err);
+          reject(err);
+        })
+        .getDataLogMaterial_DB();
+    });
+  };
+
+  const renderMaterial = (data) => {
+    const productContainer = document.getElementById('tableMaterialList');
+    productContainer.innerHTML = '';
+
+    const totalRows = data.length;
+    const startIndex = (currentPageMaterial - 1) * itemsPerPageMaterial;
+    const endIndex = Math.min(startIndex + itemsPerPageMaterial, totalRows);
+    const paginatedData = data.slice(startIndex, endIndex);
+
+    document.getElementById('paginationMaterialInfo').innerText = `แสดง ${startIndex + 1} ถึง ${endIndex} จาก ${totalRows} แถว`;
+
+    const rowContainer = document.createElement('div');
+    rowContainer.className = 'row';
+
+    paginatedData.forEach((item) => {
+      const isSelected = selectedItemsMaterial.find(i => i[0] === item[0]);
+      const isOutOfStock = parseFloat(item[3]) <= 0;
+
+      const [day, month, year] = item[10].split('/').map(Number);
+      const expireDate = new Date(year, month - 1, day);
+      const today = new Date();
+      const isExpired = expireDate <= today;
+
+      let buttonClass = "upload-button";
+      let buttonText = `<i class="fa-solid fa-cart-shopping"></i> เบิกวัสดุ`;
+      let buttonAction = `addCartMaterial("${item[0]}")`;
+
+      if (isSelected) {
+        buttonClass = "save-button";
+        buttonText = `<i class="fa-solid fa-cart-shopping"></i> เลือกแล้ว`;
+      }
+
+      if (isOutOfStock) {
+        buttonClass = "warning-button";
+        buttonText = `<i class="fa-solid fa-circle-xmark"></i> หมดสต็อก`;
+        buttonAction = `notifyOutOfStock("${item[0]}")`;
+      }
+
+      if (isExpired) {
+        buttonClass = "close-button";
+        buttonText = `<i class="fa-solid fa-calendar-xmark"></i> หมดอายุแล้ว`;
+        buttonAction = `notifyExpired("${item[0]}")`;
+      }
+
+      const statusValue = item[13] === 'TRUE' ? 'พร้อมใช้งาน' : 'ไม่พร้อมใช้งาน';
+      const statusClass = item[13] === 'TRUE' ? 'status success' : 'status warning';
+      const emoji = item[13] === 'TRUE' ? '✅' : '⚠️';
+      const totalValue = parseFloat(item[3]) * parseFloat(item[5]);
+
+      const cardId = `card_${item[0]}`;
+      const barcodeId = `barcode_${item[0]}`;
+
+      const colDiv = document.createElement('div');
+      colDiv.className = "col-md-6 mt-2";
+
+      colDiv.innerHTML = `
+      <div id="${cardId}" class="card border-0 shadow-sm mb-2">
+        <div class="card-body rounded-4">
+          <div class="row">
+            <div class="col-md-4 d-flex flex-column align-items-center justify-content-center">
+              <img src="${item[12]}" class="img-fluid rounded-4 mx-auto d-block mb-2" style="height: 100px; object-fit:cover;">
+              <span class="${statusClass}" style="font-size: 14px; padding: 5px 10px;">${emoji} ${statusValue}</span>
+            </div>
+            <div class="col-md-8">
+              <div style="font-size: 14px;">รหัส: <small style="font-size: 14px;font-weight: bold;">${item[0]}</small> หมวดหมู่: <small style="font-size: 14px;">${item[1]}</small></div>
+              <div style="font-size: 14px;">รายการ: <small style="font-size: 14px;">${item[2]}</small> รายละเอียด: <small style="font-size: 14px;">${item[9]}</small></div>
+              <div style="font-size: 14px;">คงคลัง: <small style="font-size: 14px;">${item[3]} ${item[4]}</small> มูลค่า: <small style="font-size: 14px;">${totalValue.toFixed(2)} บาท</small></div>
+              <div style="font-size: 14px;">จำนวน (max): <small style="font-size: 14px;">${item[7]} <i class="fa-solid fa-circle-arrow-up fa-lg" style="color: var(--bs-green);"></i></small> จำนวน (min): <small style="font-size: 14px;">${item[6]} <i class="fa-solid fa-circle-arrow-down fa-lg" style="color: var(--bs-red);"></i></small></div>
+              <div class="d-flex justify-content-center mt-1">
+                <svg id="${barcodeId}" style="height: 40px;"></svg>
+              </div>
+              <div class="d-flex justify-content-center mt-1">
+                <div class="btn-wrapper d-flex w-100 gap-2">
+                  <button class='btn btn-sm ${buttonClass} main-action flex-fill' onclick='${buttonAction}'>${buttonText}</button>
+                  <button class='btn btn-sm info-button clear-button flex-fill' onclick='showDetailMaterial("${item[0]}")'>
+                    <i class="fa-solid fa-circle-info"></i> รายละเอียด
+                  </button>
+                </div>
+              </div>
+            </div>
+          </div>
+        </div>
+      </div>
+    `;
+
+      rowContainer.appendChild(colDiv);
+
+      setTimeout(() => {
+        const card = document.getElementById(cardId);
+        const btnWrapper = card.querySelector('.btn-wrapper');
+
+        card.addEventListener('mouseenter', () => {
+          btnWrapper.classList.add('show-detail-btn');
+        });
+
+        card.addEventListener('mouseleave', () => {
+          btnWrapper.classList.remove('show-detail-btn');
+        });
+      }, 0);
+    });
+
+    productContainer.appendChild(rowContainer);
+
+    paginatedData.forEach((item) => {
+      const barcodeId = `barcode_${item[0]}`;
+      const barcodeElement = document.getElementById(barcodeId);
+
+      if (barcodeElement) {
+        JsBarcode(barcodeElement, item[0], {
+          format: "CODE128",
+          lineColor: "#000",
+          width: 2,
+          height: 30,
+          displayValue: false
+        });
+      }
+    });
+
+    renderPageMaterial(totalRows);
+  };
+
+  const renderPageMaterial = (totalItems) => {
+    const totalPages = Math.ceil(totalItems / itemsPerPageMaterial);
+    const paginationContainer = document.getElementById('paginationMaterial');
+    paginationContainer.innerHTML = '';
+
+    const ul = document.createElement('ul');
+    ul.className = "custom-pagination";
+
+    const createPageButton = (htmlContent, page, isDisabled = false, isActive = false) => {
+      const li = document.createElement('li');
+      if (isDisabled) li.classList.add('disabled');
+      if (isActive) li.classList.add('active');
+
+      const button = document.createElement('button');
+      button.innerHTML = htmlContent;
+      button.addEventListener('click', () => {
+        if (!isDisabled) {
+          currentPageMaterial = page;
+          const dataToRender = filteredMaterial.length ? filteredMaterial : allDataMaterial;
+          renderMaterial(dataToRender);
+        }
+      });
+      li.appendChild(button);
+      return li;
+    };
+
+    ul.appendChild(createPageButton('<i class="fa-solid fa-angles-left"></i>', 1, currentPageMaterial === 1));
+    ul.appendChild(createPageButton('<i class="fa-solid fa-angle-left"></i>', currentPageMaterial - 1, currentPageMaterial === 1));
+
+    let startPage, endPage;
+    if (totalPages <= 3) {
+      startPage = 1;
+      endPage = totalPages;
+    } else {
+      if (currentPageMaterial <= 2) {
+        startPage = 1;
+        endPage = 3;
+      } else if (currentPageMaterial + 1 >= totalPages) {
+        startPage = totalPages - 2;
+        endPage = totalPages;
+      } else {
+        startPage = currentPageMaterial - 1;
+        endPage = currentPageMaterial + 1;
+      }
+    }
+
+    for (let i = startPage; i <= endPage; i++) {
+      ul.appendChild(createPageButton(i, i, false, currentPageMaterial === i));
+    }
+
+    ul.appendChild(createPageButton('<i class="fa-solid fa-angle-right"></i>', currentPageMaterial + 1, currentPageMaterial === totalPages));
+    ul.appendChild(createPageButton('<i class="fa-solid fa-angles-right"></i>', totalPages, currentPageMaterial === totalPages));
+
+    paginationContainer.appendChild(ul);
+  };
+
+  const filterDataMaterial = (category) => {
+    document.querySelectorAll('.filter-button').forEach(btn => {
+      btn.classList.remove('active');
+      if (btn.getAttribute('data-category') === category) {
+        btn.classList.add('active');
+      }
+    });
+
+    filteredMaterial = allDataMaterial.filter(item => (category === 'all' || item[1] === category));
+
+    currentPageMaterial = 1;
+    renderMaterial(filteredMaterial);
+  };
+
+  const filtersearchItemMaterial = () => {
+    const searchInput = document.getElementById("searchItemMaterial").value.toLowerCase();
+    const selectedCategory = document.querySelector(".filter-button.active").getAttribute("data-category");
+
+    filteredMaterial = allDataMaterial.filter(item => {
+      const isMatch = item.some(field => field && field.toString().toLowerCase().includes(searchInput));
+      return selectedCategory === "all" ? isMatch : isMatch && item[1] === selectedCategory;
+    });
+
+    currentPageMaterial = 1;
+    renderMaterial(filteredMaterial);
+  };
+
+  const addCartMaterial = (codeID) => {
+    const item = allDataMaterial.find(i => i[0] === codeID);
+    const currentQty = parseInt(item[3]) || 0;
+
+    const [day, month, year] = item[10].split('/').map(Number);
+    const expireDate = new Date(year, month - 1, day);
+    const today = new Date();
+    const isExpired = expireDate <= today;
+
+    if (isExpired) {
+      createToast(`📅 วัสดุรหัส ${codeID} หมดอายุแล้ว ไม่สามารถเบิกได้`, 0);
+      return;
+    }
+
+    if (currentQty <= 0) {
+      createToast("❌ ไม่สามารถเบิกวัสดุนี้ได้ เนื่องจากคงคลังหมด", 0);
+      return;
+    }
+
+    if (selectedItemsMaterial.find(i => i[0] === codeID)) {
+      createToast("⚠️ รายการถูกเลือกแล้ว", 0);
+      return;
+    }
+
+    selectedItemsMaterial.push({ ...item, qty: 1 });
+    updateCartMaterial();
+    createToast(`✅ เพิ่มรายการเรียบร้อย: ${codeID}`, 1);
+  };
+
+  const removeCartMaterial = (codeID) => {
+    selectedItemsMaterial = selectedItemsMaterial.filter(i => i[0] !== codeID);
+    updateCartMaterial();
+  }
+
+  const updateCartMaterial = () => {
+    document.getElementById("countCart").textContent = selectedItemsMaterial.length;
+    document.getElementById("confirmMaterial").style.display = selectedItemsMaterial.length > 0 ? "block" : "none";
+    document.getElementById("cancelconfirmMaterial").style.display = selectedItemsMaterial.length > 0 ? "block" : "none";
+
+    renderMaterial(filteredMaterial.length ? filteredMaterial : allDataMaterial);
+    renderCartMateria();
+  };
+
+  let selectedAdminUID = '';
+  let selectedSuperAdminUID = '';
+
+  const updateApproverStatus = (groupName, selectedUID) => {
+    const statusEl = document.getElementById(`status-${groupName}`);
+
+    statusEl.classList.remove('status', 'success', 'error');
+
+    if (selectedUID) {
+      const cb = document.querySelector(`input[name="${groupName}"][value="${selectedUID}"]`);
+      if (cb) {
+        cb.checked = true;
+        cb.closest('.list-item')?.classList.add('selected');
+      }
+      statusEl.innerHTML = '✅ เลือกแล้ว';
+      statusEl.classList.add('status', 'success');
+    } else {
+      statusEl.innerHTML = '❌ ยังไม่ได้เลือก';
+      statusEl.classList.add('status', 'error');
+    }
+  };
+
+  const renderCartMateria = () => {
+    const cartContainer = document.getElementById("selectedOrderMaterial");
+    cartContainer.innerHTML = "";
+
+    if (selectedItemsMaterial.length === 0) {
+      cartContainer.innerHTML = `<div class="text-center p-3" style="color: var(--bs-red); font-weight: bold;">❌ รายการของคุณว่างเปล่า</div>`;
+      return;
+    }
+
+    let totalPrice = 0;
+    let totalQty = 0;
+    let cartListHTML = "";
+
+    selectedItemsMaterial.forEach((item) => {
+      const qty = item.qty || 1;
+      const price = parseFloat(item[5]) || 0;
+      const totalItemPrice = qty * price;
+
+      totalQty += qty;
+      totalPrice += totalItemPrice;
+
+      item.qty = qty;
+
+      cartListHTML += `
+      <div class="d-flex align-items-center border-bottom py-2 flex-wrap">
+        <div style="flex: 1;" class="d-flex align-items-center me-2 mb-2 mb-md-0">
+          <img src="${item[12]}" class="rounded me-2" style="width: 50px; height: 50px; object-fit:cover;">
+          <div>
+            <div class="fw-bold" style="white-space: nowrap;">${item[2]}</div>
+            <div class="text-muted small" id="remaining-stock-${item[0]}">
+              ${item[1]} | คลัง: ${item[3] - qty} ${item[4]}
+            </div>
+          </div>
+        </div>
+        <div class="d-flex flex-column align-items-center me-2">
+          <div class="d-flex align-items-center">
+            <button class="btn btn-sm close-button me-1" onclick="updateMaterialQty('${item[0]}', -1)"><i class="fa-solid fa-minus"></i></button>
+            <input 
+              type="text" class="form-control text-center" value="${qty}" min="1" max="${item[3]}" style="width: 60px;" onchange="updateMaterialQtyDirect('${item[0]}', this.value)">
+            <button class="btn btn-sm upload-button ms-1" onclick="updateMaterialQty('${item[0]}', 1)"><i class="fa-solid fa-plus"></i></button>
+          </div>
+        </div>
+        <div style="width: 30px;" class="text-end">
+          <button class='btn close-button btn-sm' onclick='removeCartMaterial("${item[0]}")'>
+            <i class='fa-solid fa-trash-can'></i>
+          </button>
+        </div>
+      </div>
+
+        <div class="col-12 mt-2">
+          <button class="btn btn-sm info-button w-100 text-start" type="button" data-bs-toggle="collapse" data-bs-target="#note-${item[0]}" aria-expanded="${item.note ? 'true' : 'false'}" aria-controls="note-${item[0]}">
+            📝 เพิ่มเติม / หมายเหตุ <i class="fa-solid fa-angle-down float-end"></i>
+          </button>
+          <div class="collapse mt-2 ${item.note ? 'show' : ''}" id="note-${item[0]}">
+            <textarea class="form-control" rows="2" placeholder="กรอกหมายเหตุ..." 
+              oninput="updateItemNote('${item[0]}', this.value)">${item.note || ""}</textarea>
+          </div>
+        </div>
+      </div>
+    `;
+    });
+
+    const summaryHTML = `
+    <div class="card shadow-sm mt-2">
+      <div class="card-body">
+        <h5 class="fw-bold mb-3">📋 รายการสรุป</h5>
+        <div class="d-flex justify-content-between mb-2">
+          <div>📝 จำนวนรายการทั้งหมด</div>
+          <div>${totalQty} รายการ</div>
+        </div>
+        <div class="d-flex justify-content-between border-top pt-2 fw-bold fs-5">
+          <div>💰 รวมทั้งหมด</div>
+          <div>${totalPrice.toFixed(2)} บาท</div>
+        </div>
+      </div>
+    </div>
+  `;
+
+    let approverCardsHTML = "";
+    const superAdmins = allDataUsers.filter(u => u[6] === "SuperAdmin" && u[9] === "TRUE");
+    const admins = allDataUsers.filter(u => u[6] === "Admin" && u[9] === "TRUE");
+
+    const generateUserCardGroup = (users, title, groupName) => {
+      const collapseId = `collapse-${groupName}`;
+      const toggleBtnId = `toggle-icon-${groupName}`;
+      const statusId = `status-${groupName}`;
+
+      let groupHTML = `
+      <div class="mt-2">
+        <div class="card-toggle-header mb-2" onclick="toggleCollapse('${collapseId}', '${toggleBtnId}')">
+          <span class="d-flex align-items-center gap-2">
+            ${title}
+            <span id="${statusId}" class="small status error">❌ ยังไม่ได้เลือก</span>
+          </span>
+          <i class="fa-solid fa-chevron-down" id="${toggleBtnId}"></i>
+        </div>
+        <div id="${collapseId}" class="card-group-wrapper collapsed">
+    `;
+
+      users.forEach((user, i) => {
+        groupHTML += `
+        <div class="list-item d-flex align-items-center p-2 rounded user-card-item mt-1"
+          style="background-color: #f8f9fa; animation-delay: ${i * 100}ms;"
+          onclick="toggleApproverSelection(this, '${groupName}')">
+          <input type="checkbox"
+            class="form-check-input me-2"
+            name="${groupName}"
+            value="${user[0]}"
+            onchange="this.closest('.list-item').classList.toggle('selected', this.checked)">
+          <img src="${user[7]}" alt="${user[3]}" class="rounded-circle me-3" width="40" height="40">
+          <div>
+            <strong>${user[3]}</strong><br>
+            <small class="text-muted">${user[4]} | ${user[5]}</small>
+          </div>
+        </div>
+      `;
+      });
+
+      groupHTML += `</div></div>`;
+      return groupHTML;
+    };
+
+    approverCardsHTML += generateUserCardGroup(admins, "👷‍♂️ เจ้าหน้าที่คลัง", "approverAdmin");
+    approverCardsHTML += generateUserCardGroup(superAdmins, "👨‍💼 หัวหน้าคลัง", "approverSuperAdmin");
+
+    cartContainer.innerHTML = cartListHTML + approverCardsHTML + summaryHTML;
+
+    updateApproverStatus("approverAdmin", selectedAdminUID);
+    updateApproverStatus("approverSuperAdmin", selectedSuperAdminUID);
+  };
+
+  const updateMaterialQty = (codeID, change) => {
+    const item = selectedItemsMaterial.find(i => i[0] === codeID);
+    const stockQty = parseInt(item[3]) || 0;
+
+    if (!item) return;
+
+    let newQty = (item.qty || 1) + change;
+    if (newQty < 1) newQty = 1;
+    if (newQty > stockQty) {
+      createToast(`❌ ไม่สามารถเบิกเกินจำนวนคงคลัง (${stockQty} ${item[4]}) ได้`, 0);
+      return;
+    }
+
+    item.qty = newQty;
+
+    const remainingEl = document.getElementById(`remaining-stock-${item[0]}`);
+    if (remainingEl) {
+      remainingEl.textContent = `เหลือ: ${stockQty - item.qty} ${item[4]}`;
+    }
+
+    renderCartMateria();
+  };
+
+  const updateMaterialQtyDirect = (codeID, value) => {
+    const item = selectedItemsMaterial.find(i => i[0] === codeID);
+    const stockQty = parseInt(item[3]) || 0;
+    let newQty = parseInt(value);
+
+    if (isNaN(newQty) || newQty < 1) newQty = 1;
+    if (newQty > stockQty) {
+      createToast(`❌ ไม่สามารถเบิกเกินจำนวนคงคลัง (${stockQty} ${item[4]}) ได้`, 0);
+      newQty = stockQty;
+    }
+
+    item.qty = newQty;
+
+    const remainingEl = document.getElementById(`remaining-stock-${item[0]}`);
+    if (remainingEl) {
+      remainingEl.textContent = `เหลือ: ${stockQty - item.qty} ${item[4]}`;
+    }
+
+    renderCartMateria();
+  };
+
+  const updateItemNote = (codeID, note) => {
+    const item = selectedItemsMaterial.find(i => i[0] === codeID);
+    if (item) {
+      item.note = note;
+    }
+  };
+
+  const openCartMaterialModal = () => {
+    renderCartMateria();
+    $('#itmeMaterialCartModal').modal('show');
+  }
+
+  const clearMaterial = () => {
+    selectedItemsMaterial = [];
+
+    selectedAdminUID = '';
+    selectedSuperAdminUID = '';
+
+    document.querySelectorAll('input[name="approverAdmin"], input[name="approverSuperAdmin"]').forEach(cb => {
+      cb.checked = false;
+      cb.closest('.list-item')?.classList.remove('selected');
+    });
+
+    updateApproverStatus("approverAdmin", '');
+    updateApproverStatus("approverSuperAdmin", '');
+
+    updateCartMaterial();
+    $('#additmeMaterial')[0].reset();
+    $('#itmeMaterialCartModal').modal('hide');
+  };
+
+  const toggleCollapse = (id, toggleBtnId) => {
+    const el = document.getElementById(id);
+    const icon = document.getElementById(toggleBtnId);
+    const isCollapsed = el.classList.contains('collapsed');
+    el.classList.toggle('collapsed', !isCollapsed);
+    el.classList.toggle('showing', isCollapsed);
+    icon.classList.toggle('active', isCollapsed);
+  };
+
+  const toggleApproverSelection = (cardEl, groupName) => {
+    const checkbox = cardEl.querySelector('input[type="checkbox"]');
+    const allInGroup = document.querySelectorAll(`input[name="${groupName}"]`);
+
+    if (event.target !== checkbox) {
+      checkbox.checked = !checkbox.checked;
+    }
+
+    allInGroup.forEach(cb => {
+      if (cb !== checkbox) {
+        cb.checked = false;
+        cb.closest('.list-item')?.classList.remove('selected');
+      }
+    });
+
+    cardEl.classList.toggle('selected', checkbox.checked);
+
+    if (groupName === "approverAdmin") {
+      selectedAdminUID = checkbox.checked ? checkbox.value : '';
+    } else if (groupName === "approverSuperAdmin") {
+      selectedSuperAdminUID = checkbox.checked ? checkbox.value : '';
+    }
+
+    updateApproverStatus(groupName, checkbox.checked ? checkbox.value : '');
+  };
+
+  const notifyOutOfStock = (codeID) => {
+    createToast(`❌ หมดสต็อก กรุณาแจ้งผู้เกี่ยวข้อง (รหัส: ${codeID})`, 0);
+  };
+
+  const notifyExpired = (codeID) => {
+    createToast(`📅 วัสดุรหัส ${codeID} หมดอายุแล้ว กรุณาตรวจสอบก่อนใช้งาน`, 0);
+  };
+
+  const showDetailMaterial = (codeID) => {
+    const item = allDataMaterial.find(row => row[0] === codeID);
+    if (!item) return;
+
+    const [day, month, year] = item[10].split('/').map(Number);
+    const expireDate = new Date(year, month - 1, day);
+    const today = new Date();
+
+    const isOutOfStock = parseFloat(item[3]) <= 0;
+    const isExpired = expireDate <= today;
+    const isSelected = selectedItemsMaterial.find(i => i[0] === codeID);
+
+    let buttonClass = "upload-button";
+    let buttonText = `<i class="fa-solid fa-cart-shopping"></i> เบิกวัสดุ`;
+    let buttonAction = `addCartMaterial("${codeID}")`;
+    let disabled = "";
+
+    if (isSelected) {
+      buttonClass = "save-button";
+      buttonText = `<i class="fa-solid fa-check"></i> เลือกแล้ว`;
+      disabled = "disabled";
+    } else if (isOutOfStock) {
+      buttonClass = "warning-button";
+      buttonText = `<i class="fa-solid fa-circle-xmark"></i> หมดสต็อก`;
+      buttonAction = `notifyOutOfStock("${codeID}")`;
+    } else if (isExpired) {
+      buttonClass = "close-button";
+      buttonText = `<i class="fa-solid fa-calendar-xmark"></i> หมดอายุแล้ว`;
+      buttonAction = `notifyExpired("${codeID}")`;
+    }
+
+    $('#material_DBModal').modal('show');
+
+    document.getElementById("detailMaterialImage").src = item[12];
+    document.getElementById("detailMaterialName").innerText = item[2];
+    document.getElementById("detailMaterialCode").innerText = `รหัส: ${item[0]}`;
+    document.getElementById("detailMaterialCategory").innerText = `หมวดหมู่: ${item[1]}`;
+    document.getElementById("detailMaterialQty").innerText = `คงคลัง: ${item[3]} ${item[4]}`;
+    document.getElementById("detailMaterialPrice").innerText = `ราคา: ${item[5]} บาท`;
+    document.getElementById("detailMaterialExpire").innerText = `หมดอายุ: ${item[10]}`;
+    document.getElementById("detailMaterialUpdate").innerText = `ปรับปรุงล่าสุด: ${item[11]}`;
+
+    document.getElementById("detailMaterialDesc").innerHTML = `
+    รายละเอียด: ${item[9]}<br>
+    <i class="fa-solid fa-circle-arrow-up fa-lg" style="color: var(--bs-green);"></i> ขั้นสูง: ${item[7]}<br>
+    <i class="fa-solid fa-circle-arrow-down fa-lg" style="color: var(--bs-red);"></i> ขั้นต่ำ: ${item[6]}
+  `;
+
+    document.getElementById("detailMaterialButtonContainer").innerHTML = `
+    <button class="btn ${buttonClass} w-100" onclick='${buttonAction}' ${disabled}>${buttonText}</button>
+  `;
+
+    JsBarcode("#detailMaterialBarcode", item[0], {
+      format: "CODE128",
+      lineColor: "#000",
+      width: 2,
+      height: 30,
+      displayValue: false
+    });
+  };
+
+  const saveMaterial = () => {
+    event.preventDefault();
+    $("#customLoader").show();
+
+    const inventoryData = selectedItemsMaterial.map(item => ({
+      materialID: item[0],
+      materialType: item[1],
+      materialName: item[2],
+      materialQty: item.qty || 1,
+      materialUnit: item[4],
+      materialPrice: item[5],
+      materialLocation: item[8],
+      materialDescription: item[9],
+      materialExpire: item[10],
+      materialNote: item.note || ""
+    }));
+
+    if (inventoryData.length === 0) {
+      createToast("⚠️ กรุณาเลือกรายการวัสดุอย่างน้อย 1 รายการ", 3);
+      $("#customLoader").hide();
+      return;
+    }
+
+    const selectedSuperAdmins = Array.from(document.querySelectorAll('input[name="approverSuperAdmin"]:checked')).map(el => el.value);
+    const selectedAdmins = Array.from(document.querySelectorAll('input[name="approverAdmin"]:checked')).map(el => el.value);
+
+    if (selectedSuperAdmins.length === 0 && selectedAdmins.length === 0) {
+      createToast("⚠️ กรุณาเลือกผู้อนุมัติอย่างน้อย 1 คน", 3);
+      $("#customLoader").hide();
+      return;
+    }
+
+    const getNameFromUID = (uid) => {
+      const user = allDataUsers.find(u => u[0] === uid);
+      return user ? user[3] : "";
+    };
+
+    const approver1_uid = selectedAdmins[0] || "";
+    const approver1_name = getNameFromUID(approver1_uid);
+    const approver2_uid = selectedSuperAdmins[0] || "";
+    const approver2_name = getNameFromUID(approver2_uid);
+
+    const requesterUID = document.getElementById('user-show0')?.innerText || '';
+    const requesterName = document.getElementById('user-show2')?.innerText || '';
+
+    if (!requesterUID || !requesterName) {
+      createToast("⚠️ กรุณากรอกข้อมูลผู้เบิกให้ครบถ้วน", 3);
+      $("#customLoader").hide();
+      return;
+    }
+
+    if (!approver1_uid && !approver2_uid) {
+      createToast("⚠️ กรุณาเลือกผู้อนุมัติอย่างน้อย 1 คน", 3);
+      $("#customLoader").hide();
+      return;
+    }
+
+    const totalPrice = inventoryData.reduce((sum, item) => {
+      return sum + (parseFloat(item.materialPrice) * item.materialQty);
+    }, 0);
+
+    const obj = {
+      datakey: document.getElementById('dataItemMaterialKey').value,
+      requesterUID,
+      requesterName,
+      orderDetails: JSON.stringify(inventoryData),
+      approver1_uid,
+      approver1_name,
+      approver2_uid,
+      approver2_name,
+      totalPrice: totalPrice.toFixed(2),
+      module: currentModule
+    };
+
+    if (!obj.datakey) {
+      google.script.run.withSuccessHandler(async (res) => {
+        $('#itmeMaterialCartModal').modal('hide');
+        clearMaterial();
+        await showGetDataMaterial();
+        await new Promise(resolve => {
+          setTimeout(() => {
+            showGetOrderMaterial().then(resolve);
+          }, 300);
+        });
+        showGetDataLogMaterialOrder();
+        updateCountsDashboard(allDataMaterial, allOrderMaterial);
+        showGetDataLogMaterial_DB();
+        $("#customLoader").hide();
+        createToast("✅ เบิกวัสดุสำเร็จ", 1);
+      }).withFailureHandler(err => { $("#customLoader").hide(); createToast("❌ " + (err && err.message ? err.message : err), 3); }).saveOrderMaterial(obj);
+    } else {
+      google.script.run.withSuccessHandler(async (res) => {
+        $('#itmeMaterialCartModal').modal('hide');
+        clearMaterial();
+        await showGetDataMaterial();
+        await new Promise(resolve => {
+          setTimeout(() => {
+            showGetOrderMaterial().then(resolve);
+          }, 300);
+        });
+        showGetDataLogMaterialOrder();
+        updateCountsDashboard(allDataMaterial, allOrderMaterial);
+        showGetDataLogMaterial_DB();
+        $("#customLoader").hide();
+        createToast("✅ แก้ไขเบิกวัสดุสำเร็จ", 1);
+      }).withFailureHandler(err => { $("#customLoader").hide(); createToast("❌ " + (err && err.message ? err.message : err), 3); }).updateOrderMaterial(obj);
+    }
+  };
+
+  const editOrder = (codeId) => {
+    changePage(2)
+    const rowData = allOrderMaterial.find(row => row[0] === codeId);
+    if (!rowData) return;
+
+    try {
+      const details = JSON.parse(rowData[5]);
+      selectedItemsMaterial = details.map(detail => {
+        const item = allDataMaterial.find(mat => mat[0] === detail.materialID);
+        if (!item) return null;
+
+        return {
+          ...item,
+          qty: detail.materialQty || 1,
+          note: detail.materialNote || ""
+        };
+      }).filter(item => item !== null);
+
+      selectedAdminUID = rowData[6] || '';
+      selectedSuperAdminUID = rowData[10] || '';
+
+      document.getElementById('dataItemMaterialKey').value = rowData[0];
+      updateCartMaterial();
+      renderCartMateria();
+      $('#itmeMaterialCartModal').modal('show');
+
+    } catch (error) {
+      console.error('❌ Error parsing JSON:', error);
+      createToast("⚠️ เกิดข้อผิดพลาดในการโหลดข้อมูล", 0);
+    }
+  };
+
+  const cancelOrder = (orderID) => {
+    let rowIndex = allOrderMaterial.find(row => row[0] === orderID);
+    if (rowIndex) {
+      $('#confirmBtnDel').off('click').on('click', function () {
+        $('#DelDataModal').modal('hide');
+        $("#customLoader").show();
+        google.script.run.withSuccessHandler(async (res) => {
+          rowIndex = allOrderMaterial.filter(row => row[0] !== orderID);
+          await showGetDataMaterial();
+          await new Promise(resolve => {
+            setTimeout(() => {
+              showGetOrderMaterial().then(resolve);
+            }, 300);
+          });
+          showGetDataLogMaterialOrder();
+          updateCountsDashboard(allDataMaterial, allOrderMaterial);
+          showGetDataLogMaterial_DB();
+          $("#customLoader").hide();
+          createToast("⛔ ยกเลิกการเบิกสำเร็จ", 0);
+        }).cancelOrderMaterial(orderID);
+      });
+      $('#xDelconfirmData').off('click').on('click', function () {
+        $('#DelDataModal').modal('hide');
+      });
+      $('#DelDataModal').modal('show');
+    }
+  }
+</script>

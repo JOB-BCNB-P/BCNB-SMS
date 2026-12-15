@@ -1,0 +1,1319 @@
+<div class="row g-3 mt-2">
+  <div class="col-md-4">
+    <div class="card border-0 shadow-sm mb-2">
+      <div class="card-header bg-white">
+        <div class="row g-1 align-items-center">
+          <div class="col-12 mb-1">💹 Dashboard <small class="text-muted" id="dashFilterCaption"></small></div>
+          <!-- [Supabase] ตัวกรองสถิติ: ปี พ.ศ. / เดือน / สถานะ -->
+          <div class="col-4">
+            <select class="form-select form-select-sm" id="dashFilterYear" onchange="refreshDashboardByFilter()" title="ปี พ.ศ."></select>
+          </div>
+          <div class="col-4">
+            <select class="form-select form-select-sm" id="dashFilterMonth" onchange="refreshDashboardByFilter()" title="เดือน"></select>
+          </div>
+          <div class="col-4">
+            <select class="form-select form-select-sm" id="dashFilterStatus" onchange="refreshDashboardByFilter()" title="สถานะใบเบิก">
+              <option value="สำเร็จ" selected>✅ สำเร็จ</option>
+              <option value="รอดำเนินการ">⏰ รอดำเนินการ</option>
+              <option value="ยกเลิก">❌ ยกเลิก</option>
+              <option value="all">ทุกสถานะ</option>
+            </select>
+          </div>
+        </div>
+      </div>
+      <div class="card-body rounded-4">
+        <div class="dashboard-container">
+          <div class="row g-3 mb-4">
+            <div class="col-12 col-sm-6">
+              <div class="dashboard-top-stat">
+                <div class="dashboard-stat-content">
+                  <p class="dashboard-stat-label">จำนวนใบเบิก</p>
+                  <p id="countingDashboardA" class="dashboard-stat-value">0</p>
+                </div>
+                <div class="dashboard-stat-icon">
+                  <i class="fa-regular fa-file-lines"></i>
+                </div>
+              </div>
+            </div>
+
+            <div class="col-12 col-sm-6">
+              <div class="dashboard-top-stat">
+                <div class="dashboard-stat-content">
+                  <p class="dashboard-stat-label">มูลค่ารวม</p>
+                  <p id="countingDashboardB" class="dashboard-stat-value">0</p>
+                </div>
+                <div class="dashboard-stat-icon">
+                  <i class="fa-solid fa-coins"></i>
+                </div>
+              </div>
+            </div>
+
+            <div class="col-12 col-sm-6">
+              <div class="dashboard-top-stat">
+                <div class="dashboard-stat-content">
+                  <p class="dashboard-stat-label">จำนวน(ขั้นสูง)</p>
+                  <p id="countingDashboardC" class="dashboard-stat-value">0</p>
+                </div>
+                <div class="dashboard-stat-icon">
+                  <i class="fa-solid fa-circle-up"></i>
+                </div>
+              </div>
+            </div>
+
+            <div class="col-12 col-sm-6">
+              <div class="dashboard-top-stat">
+                <div class="dashboard-stat-content">
+                  <p class="dashboard-stat-label">จำนวน(ขั้นต่ำ)</p>
+                  <p id="countingDashboardD" class="dashboard-stat-value">0</p>
+                </div>
+                <div class="dashboard-stat-icon">
+                  <i class="fa-solid fa-circle-down"></i>
+                </div>
+              </div>
+            </div>
+          </div>
+        </div>
+
+      </div>
+    </div>
+    <div class="card border-0 shadow-sm mb-2">
+      <div class="card-header bg-white">
+        <div class="row g-3">
+          <div class="col-12 col-md-12 mb-2 mb-md-0">💹 สถิติการเบิกจ่าย</div>
+        </div>
+      </div>
+      <div class="card-body rounded-4">
+        <div id="chartOrderByMonth"></div>
+      </div>
+    </div>
+    <div class="card border-0 shadow-sm">
+      <div class="card-header bg-white">
+        <div class="row g-3">
+          <div class="col-7 mb-2 mb-md-0">💹 เปอร์เซ็นการเบิกจ่าย</div>
+          <div class="col-5">
+            <select class="form-select form-select-sm" id="dashPercentBy" onchange="refreshDashboardByFilter()" title="แยกตาม">
+              <option value="month">แยกตามเดือน</option>
+              <option value="agency">แยกตามหน่วยงาน</option>
+              <option value="category">แยกตามหมวดหมู่</option>
+            </select>
+          </div>
+        </div>
+      </div>
+      <div class="card-body rounded-4">
+        <div id="chartOrderPercentage"></div>
+        <div class="text-center text-muted mt-2" style="font-size: 13px;" id="dashPercentSummary"></div>
+      </div>
+    </div>
+  </div>
+
+  <div class="col-md-8">
+    <div class="card border-0 shadow-sm mb-2">
+      <div class="card-body rounded-4">
+        <div class="nav-scroll-wrapper">
+          <ul class="nav nav-underline nav-fill flex-nowrap">
+            <li class="nav-item">
+              <a type="button" class="nav-link custom-nav-link" onclick="changePageReport(1)">📝 สรุปการเบิก</a>
+            </li>
+            <li class="nav-item">
+              <a type="button" class="nav-link custom-nav-link" onclick="changePageReport(2, 'minQty')">⛔ หมดสต็อก</a>
+            </li>
+            <li class="nav-item">
+              <a type="button" class="nav-link custom-nav-link" onclick="changePageReport(2, 'maxQty')">⚠️ เกินสต็อก</a>
+            </li>
+            <li class="nav-item">
+              <a type="button" class="nav-link custom-nav-link" onclick="changePageReport(3)">⌛ หมดอายุ</a>
+            </li>
+            <li class="nav-item" id="navReportSummaryUser" style="display:none">
+              <a type="button" class="nav-link custom-nav-link" onclick="changePageReport(4)">👥 สรุปตามผู้เบิก/หน่วยงาน</a>
+            </li>
+          </ul>
+        </div>
+      </div>
+    </div>
+    <div class="card border-0 shadow-sm" id="pageReport1">
+      <div class="card-header bg-white">
+        <div class="row justify-content-center">
+          <div class="col-12">
+            <div class="d-flex justify-content-center flex-wrap">
+              <div class="col-md-4 col-sm-6 mb-2 mb-md-0 px-1">
+                <div class="input-group input-group-sm">
+                  <span class="input-group-text">วันที่เริ่มต้น</span>
+                  <input type="date" class="form-control" id="startDateReportB">
+                </div>
+              </div>
+              <div class="col-md-4 col-sm-6 mb-2 mb-md-0 px-1">
+                <div class="input-group input-group-sm">
+                  <span class="input-group-text">วันที่สิ้นสุด</span>
+                  <input type="date" class="form-control" id="endDateReportB">
+                  <button type="button" id="btnSearchItemReportB" class="btn btn-sm save-button me-2 rounded-end"
+                    onclick="searchItemReportB()">
+                    <i class="bi bi-search"></i> ค้นหา
+                  </button>
+                  <button type="button" id="btnClearItemReportB" class="btn btn-sm warning-button me-2"
+                    style="display:none" onclick="clearSearchItemReportB()">
+                    <i class="bi bi-x-circle"></i> ล้าง
+                  </button>
+                </div>
+              </div>
+              <div class="col-md-auto col-sm-12 mb-2 mb-md-0 px-1 text-center">
+
+                <button type="button" class="btn btn-sm close-button me-2"
+                  onclick="exportTableToPDF('tableReportMaterialB', 'รายงานสรุปการเบิก')">
+                  <i class="fa-solid fa-file-pdf"></i> PDF
+                </button>
+                <button type="button" class="btn btn-sm upload-button me-2"
+                  onclick="exportTableToExcel('tableReportMaterialB', 'รายงานสรุปการเบิก.xlsx')">
+                  <i class="fa-solid fa-file-excel"></i> Excel
+                </button>
+              </div>
+            </div>
+          </div>
+        </div>
+      </div>
+      <div class="card-body rounded-4">
+        <div class="custom-table-responsive">
+          <table class="table table-sm">
+            <thead>
+              <tr>
+                <th scope="col" class="text-center">#</th>
+                <th scope="col" class="text-center">วัสดุ</th>
+                <th scope="col" class="text-center">วันที่เบิก</th>
+                <th scope="col" class="text-center">จำนวน</th>
+                <th scope="col" class="text-center">ใบเบิก</th>
+                <th scope="col" class="text-center">สถานะ</th>
+              </tr>
+            </thead>
+            <tbody id="tableReportMaterialB"></tbody>
+          </table>
+        </div>
+        <div class="row mt-1">
+          <div class="col-12 col-md-6 mb-2 mb-md-0 align-items-center" id="paginationReportMaterialBInfo"></div>
+          <div class="col-12 col-md-6 d-flex justify-content-md-end align-items-center">
+            <div id="paginationReportMaterialB"></div>
+          </div>
+        </div>
+      </div>
+    </div>
+    <div class="card border-0 shadow-sm" id="pageReport2" style="display:none">
+      <div class="card-header bg-white">
+        <div class="row justify-content-center">
+          <div class="col-12">
+            <div class="d-flex justify-content-center flex-wrap">
+              <div class="col-md-auto col-sm-12 mb-2 mb-md-0 px-1 text-center">
+                <button type="button" class="btn btn-sm close-button me-2"
+                  onclick="exportTableToPDF('tableReportMaterialC', 'รายงานคลังสินค้า')">
+                  <i class="fa-solid fa-file-pdf"></i> PDF
+                </button>
+                <button type="button" class="btn btn-sm upload-button me-2"
+                  onclick="exportTableToExcel('tableReportMaterialC', 'รายงานคลังสินค้า.xlsx')">
+                  <i class="fa-solid fa-file-excel"></i> Excel
+                </button>
+              </div>
+            </div>
+          </div>
+        </div>
+      </div>
+      <div class="card-body rounded-4">
+        <div class="custom-table-responsive">
+          <table class="table table-sm">
+            <thead>
+              <tr>
+                <th scope="col" class="text-center">#</th>
+                <th scope="col" class="text-center">วัสดุ</th>
+                <th scope="col" class="text-center">จำนวน</th>
+                <th scope="col" class="text-center">เกณฑ์</th>
+                <th scope="col" class="text-center">ขั้นต่ำ</th>
+                <th scope="col" class="text-center">ขั้นสูง</th>
+                <th scope="col" class="text-center">สถานะ</th>
+              </tr>
+            </thead>
+            <tbody id="tableReportMaterialC"></tbody>
+          </table>
+        </div>
+        <div class="row mt-1">
+          <div class="col-12 col-md-6 mb-2 mb-md-0 align-items-center" id="paginationReportMaterialCInfo"></div>
+          <div class="col-12 col-md-6 d-flex justify-content-md-end align-items-center">
+            <div id="paginationReportMaterialC"></div>
+          </div>
+        </div>
+      </div>
+    </div>
+    <!-- [Supabase] สรุปการเบิกตามผู้เบิก/หน่วยงาน (เฉพาะผู้ดูแลระบบ) -->
+    <div class="card border-0 shadow-sm" id="pageReport4" style="display:none">
+      <div class="card-header bg-white">
+        <div class="row g-2 align-items-center">
+          <div class="col-6 col-md-2">
+            <select class="form-select form-select-sm" id="sumGroupBy" onchange="onChangeSumGroupBy()" title="สรุปตาม">
+              <option value="user">ตามผู้เบิก</option>
+              <option value="agency">ตามหน่วยงาน</option>
+            </select>
+          </div>
+          <div class="col-6 col-md-3">
+            <select class="form-select form-select-sm" id="sumTarget" onchange="renderSummaryByRequester()" title="รายชื่อ/หน่วยงาน"></select>
+          </div>
+          <div class="col-4 col-md-2">
+            <select class="form-select form-select-sm" id="sumYear" onchange="renderSummaryByRequester()" title="ปี พ.ศ."></select>
+          </div>
+          <div class="col-4 col-md-2">
+            <select class="form-select form-select-sm" id="sumMonth" onchange="renderSummaryByRequester()" title="เดือน"></select>
+          </div>
+          <div class="col-4 col-md-1">
+            <select class="form-select form-select-sm" id="sumStatus" onchange="renderSummaryByRequester()" title="สถานะ">
+              <option value="สำเร็จ" selected>สำเร็จ</option>
+              <option value="รอดำเนินการ">รอดำเนินการ</option>
+              <option value="ยกเลิก">ยกเลิก</option>
+              <option value="all">ทุกสถานะ</option>
+            </select>
+          </div>
+          <div class="col-12 col-md-2 text-center text-md-end">
+            <button type="button" class="btn btn-sm close-button me-1" onclick="exportSummaryToPDF()">
+              <i class="fa-solid fa-file-pdf"></i> PDF
+            </button>
+            <button type="button" class="btn btn-sm upload-button" onclick="exportSummaryToExcel()">
+              <i class="fa-solid fa-file-excel"></i> Excel
+            </button>
+          </div>
+        </div>
+      </div>
+      <div class="card-body rounded-4">
+        <div class="row g-2 mb-2" id="sumStatCards"></div>
+        <div class="custom-table-responsive" style="max-height: 600px; overflow-y: auto;">
+          <table class="table table-sm">
+            <thead>
+              <tr>
+                <th scope="col" class="text-center">#</th>
+                <th scope="col" class="text-center" id="sumHeadGroup">ผู้เบิก</th>
+                <th scope="col" class="text-center">วัสดุ</th>
+                <th scope="col" class="text-center">จำนวน</th>
+                <th scope="col" class="text-center">หน่วย</th>
+                <th scope="col" class="text-center">มูลค่า (บาท)</th>
+                <th scope="col" class="text-center">ใบเบิก</th>
+              </tr>
+            </thead>
+            <tbody id="tableSummaryRequester"></tbody>
+          </table>
+        </div>
+      </div>
+    </div>
+    <div class="card border-0 shadow-sm" id="pageReport3" style="display:none">
+      <div class="card-header bg-white">
+        <div class="row justify-content-center">
+          <div class="col-12">
+            <div class="d-flex justify-content-center flex-wrap">
+              <div class="col-md-auto col-sm-12 mb-2 mb-md-0 px-1 text-center">
+                <button type="button" class="btn btn-sm close-button me-2"
+                  onclick="exportTableToPDF('tableReportMaterialD', 'รายงานวัสดุหมดอายุ')">
+                  <i class="fa-solid fa-file-pdf"></i> PDF
+                </button>
+                <button type="button" class="btn btn-sm upload-button me-2"
+                  onclick="exportTableToExcel('tableReportMaterialD', 'รายงานวัสดุหมดอายุ.xlsx')">
+                  <i class="fa-solid fa-file-excel"></i> Excel
+                </button>
+              </div>
+            </div>
+          </div>
+        </div>
+      </div>
+      <div class="card-body rounded-4">
+        <div class="custom-table-responsive">
+          <table class="table table-sm">
+            <thead>
+              <tr>
+                <th scope="col" class="text-center">#</th>
+                <th scope="col" class="text-center">วัสดุ</th>
+                <th scope="col" class="text-center">จำนวน</th>
+                <th scope="col" class="text-center">เกณฑ์</th>
+                <th scope="col" class="text-center">ขั้นต่ำ</th>
+                <th scope="col" class="text-center">ขั้นสูง</th>
+                <th scope="col" class="text-center">สถานะ</th>
+              </tr>
+            </thead>
+            <tbody id="tableReportMaterialD"></tbody>
+          </table>
+        </div>
+        <div class="row mt-1">
+          <div class="col-12 col-md-6 mb-2 mb-md-0 align-items-center" id="paginationReportMaterialDInfo"></div>
+          <div class="col-12 col-md-6 d-flex justify-content-md-end align-items-center">
+            <div id="paginationReportMaterialD"></div>
+          </div>
+        </div>
+      </div>
+    </div>
+  </div>
+</div>
+
+<script>
+  // รูปเริ่มต้น (ประกอบ URL แบบไม่มีเครื่องหมายทับคู่ เพราะ HtmlService ของ Apps Script ตัดข้อความหลัง // ใน template literal)
+  const DEFAULT_MAT_IMG = ['https:', '', 'cdn.jsdelivr.net', 'gh', 'iceciiez', 'Office-Supplies', 'Logo Thai.png'].join('/');
+  const updateCountsDashboard = (allDataMaterial, allOrderMaterial) => {
+
+    const formatCurrencyCompact = (value) => {
+      if (value >= 1_000_000_000) return (value / 1_000_000_000).toFixed(2) + "B";
+      if (value >= 1_000_000) return (value / 1_000_000).toFixed(2) + "M";
+      if (value >= 1_000) return (value / 1_000).toFixed(2) + "K";
+      return value.toFixed(2);
+    };
+
+    const filteredOrders = filterOrdersByDashboard(allOrderMaterial);
+    const totalOrders = filteredOrders.length;
+
+    const totalValue = filteredOrders.reduce((sum, row) => {
+      const val = parseFloat(row[14]) || 0;
+      return sum + val;
+    }, 0);
+
+    const belowMin = allDataMaterial.filter(row => {
+      const qty = parseFloat(row[3]) || 0;
+      const min = parseFloat(row[6]) || 0;
+      return qty < min;
+    }).length;
+
+    const aboveMax = allDataMaterial.filter(row => {
+      const qty = parseFloat(row[3]) || 0;
+      const max = parseFloat(row[7]) || 0;
+      return qty > max;
+    }).length;
+
+    document.getElementById("countingDashboardA").innerText = totalOrders.toLocaleString();
+    document.getElementById("countingDashboardB").innerText = formatCurrencyCompact(totalValue);
+    document.getElementById("countingDashboardC").innerText = aboveMax.toLocaleString();
+    document.getElementById("countingDashboardD").innerText = belowMin.toLocaleString();
+  };
+
+  // ===================== [Supabase] ตัวกรองและสถิติตามเดือน / ปี พ.ศ. =====================
+  const MONTHS_TH = ['ม.ค.', 'ก.พ.', 'มี.ค.', 'เม.ย.', 'พ.ค.', 'มิ.ย.', 'ก.ค.', 'ส.ค.', 'ก.ย.', 'ต.ค.', 'พ.ย.', 'ธ.ค.'];
+  const MONTHS_TH_FULL = ['มกราคม', 'กุมภาพันธ์', 'มีนาคม', 'เมษายน', 'พฤษภาคม', 'มิถุนายน', 'กรกฎาคม', 'สิงหาคม', 'กันยายน', 'ตุลาคม', 'พฤศจิกายน', 'ธันวาคม'];
+  const CHART_COLORS = ['#3c8cf3', '#05be8a', '#745af2', '#ef5350', '#ffca28', '#8e44ad', '#3498db', '#1abc9c', '#e74c3c', '#f39c12', '#d35400', '#2ecc71'];
+  let chartOrderByMonthObj = null;
+  let chartOrderPercentageObj = null;
+
+  /** "dd/MM/yyyy" → { d, m (1-12), yBE (พ.ศ.) } */
+  const parseOrderDate = (str) => {
+    const p = String(str || '').split('/');
+    if (p.length !== 3) return null;
+    const d = parseInt(p[0], 10), m = parseInt(p[1], 10);
+    let y = parseInt(p[2], 10);
+    if (!d || !m || !y) return null;
+    if (y < 2400) y += 543;
+    return { d, m, yBE: y };
+  };
+
+  const parseOrderDetails = (row) => { try { return JSON.parse(row[5] || '[]'); } catch (e) { return []; } };
+  const fmtNum = (n, digit = 2) => (Number(n) || 0).toLocaleString('th-TH', { minimumFractionDigits: digit, maximumFractionDigits: digit });
+
+  /** ใส่ตัวเลือกปี พ.ศ. (จากข้อมูลจริง) และเดือน ลงใน select โดยคงค่าที่เลือกไว้ */
+  const fillYearMonthSelect = (yearId, monthId, data, defaultYear) => {
+    const ySel = document.getElementById(yearId), mSel = document.getElementById(monthId);
+    if (!ySel || !mSel) return;
+    const years = [...new Set(data.map(r => (parseOrderDate(r[1]) || {}).yBE).filter(Boolean))].sort((a, b) => b - a);
+    const keepY = ySel.value || String(defaultYear || (years[0] || ''));
+    ySel.innerHTML = `<option value="all">ทุกปี</option>` + years.map(y => `<option value="${y}">ปี ${y}</option>`).join('');
+    ySel.value = [...ySel.options].some(o => o.value === keepY) ? keepY : (years[0] ? String(years[0]) : 'all');
+    if (!mSel.options.length) {
+      mSel.innerHTML = `<option value="all">ทุกเดือน</option>` + MONTHS_TH_FULL.map((m, i) => `<option value="${i + 1}">${m}</option>`).join('');
+    }
+  };
+
+  const filterOrders = (data, year, month, status) => data.filter(row => {
+    const d = parseOrderDate(row[1]);
+    if (!d) return false;
+    if (year !== 'all' && String(d.yBE) !== String(year)) return false;
+    if (month !== 'all' && String(d.m) !== String(month)) return false;
+    if (status !== 'all' && row[2] !== status) return false;
+    return true;
+  });
+
+  const getDashFilter = () => ({
+    year: (document.getElementById('dashFilterYear') || {}).value || 'all',
+    month: (document.getElementById('dashFilterMonth') || {}).value || 'all',
+    status: (document.getElementById('dashFilterStatus') || {}).value || 'สำเร็จ'
+  });
+
+  const filterOrdersByDashboard = (data) => {
+    const f = getDashFilter();
+    return filterOrders(data || [], f.year, f.month, f.status);
+  };
+
+  const refreshDashboardByFilter = () => {
+    renderDashboardCharts(allOrderMaterial, true);
+    updateCountsDashboard(allDataMaterial, allOrderMaterial);
+  };
+
+  const renderDashboardCharts = (data, fromFilter = false) => {
+    data = data || [];
+    const thisYearBE = new Date().getFullYear() + 543;
+    if (!fromFilter) fillYearMonthSelect('dashFilterYear', 'dashFilterMonth', data, thisYearBE);
+    applyReportRoleVisibility();
+
+    const f = getDashFilter();
+    const rows = filterOrders(data, f.year, f.month, f.status);
+    const statusText = f.status === 'all' ? 'ทุกสถานะ' : f.status;
+    const periodText = (f.month === 'all' ? 'ทุกเดือน' : MONTHS_TH_FULL[f.month - 1]) + ' ' + (f.year === 'all' ? 'ทุกปี' : 'ปี ' + f.year);
+    const cap = document.getElementById('dashFilterCaption');
+    if (cap) cap.innerText = `(${periodText} · ${statusText})`;
+
+    // ---- กราฟแท่ง: ทั้งปี = รายเดือน, เลือกเดือน = รายวัน ----
+    let categories, counts, values;
+    if (f.month === 'all') {
+      categories = MONTHS_TH;
+      counts = Array(12).fill(0); values = Array(12).fill(0);
+      rows.forEach(r => { const d = parseOrderDate(r[1]); counts[d.m - 1]++; values[d.m - 1] += parseFloat(r[14]) || 0; });
+    } else {
+      const yAD = (f.year === 'all' ? new Date().getFullYear() : Number(f.year) - 543);
+      const days = new Date(yAD, Number(f.month), 0).getDate();
+      categories = Array.from({ length: days }, (_, i) => String(i + 1));
+      counts = Array(days).fill(0); values = Array(days).fill(0);
+      rows.forEach(r => { const d = parseOrderDate(r[1]); if (d.d <= days) { counts[d.d - 1]++; values[d.d - 1] += parseFloat(r[14]) || 0; } });
+    }
+
+    if (chartOrderByMonthObj) { chartOrderByMonthObj.destroy(); chartOrderByMonthObj = null; }
+    chartOrderByMonthObj = new ApexCharts(document.querySelector("#chartOrderByMonth"), {
+      chart: { type: 'bar', height: 250, fontFamily: 'Prompt, sans-serif', toolbar: { show: false }, background: 'transparent' },
+      theme: { mode: document.documentElement.getAttribute('data-bs-theme') === 'dark' ? 'dark' : 'light' },
+      series: [{ name: 'จำนวนใบเบิก', data: counts }],
+      xaxis: { categories: categories, title: { text: f.month === 'all' ? 'เดือน' : 'วันที่' } },
+      yaxis: { labels: { formatter: v => Math.round(v) } },
+      colors: CHART_COLORS,
+      plotOptions: { bar: { borderRadius: 3 } },
+      dataLabels: { enabled: f.month === 'all' },
+      tooltip: {
+        y: { formatter: (v, opt) => `${v} ใบ · ${fmtNum(values[opt.dataPointIndex])} บาท` }
+      },
+      title: { text: `จำนวนใบเบิก ${periodText}`, align: 'center', style: { fontSize: '13px' } }
+    });
+    chartOrderByMonthObj.render();
+
+    // ---- กราฟวงกลม: % มูลค่าการเบิก แยกตามเดือน / หน่วยงาน / หมวดหมู่ ----
+    const by = (document.getElementById('dashPercentBy') || {}).value || 'month';
+    const sums = {};
+    const add = (k, v) => { sums[k] = (sums[k] || 0) + v; };
+    rows.forEach(r => {
+      if (by === 'month') {
+        add(MONTHS_TH[parseOrderDate(r[1]).m - 1], parseFloat(r[14]) || 0);
+      } else if (by === 'agency') {
+        const u = getSearchUsers(r[3]);
+        add(u.agency || 'ไม่ระบุหน่วยงาน', parseFloat(r[14]) || 0);
+      } else {
+        parseOrderDetails(r).forEach(it => add(it.materialType || 'ไม่ระบุหมวดหมู่', (parseFloat(it.materialQty) || 0) * (parseFloat(it.materialPrice) || 0)));
+      }
+    });
+    let labels = Object.keys(sums);
+    if (by === 'month') labels = MONTHS_TH.filter(m => sums[m]);
+    else labels.sort((a, b) => sums[b] - sums[a]);
+    const totalValue = labels.reduce((t, k) => t + sums[k], 0);
+    const percent = labels.map(k => totalValue > 0 ? parseFloat((sums[k] / totalValue * 100).toFixed(2)) : 0);
+
+    if (chartOrderPercentageObj) { chartOrderPercentageObj.destroy(); chartOrderPercentageObj = null; }
+    chartOrderPercentageObj = new ApexCharts(document.querySelector("#chartOrderPercentage"), {
+      chart: { type: 'donut', height: 320, fontFamily: 'Prompt, sans-serif', background: 'transparent' },
+      theme: { mode: document.documentElement.getAttribute('data-bs-theme') === 'dark' ? 'dark' : 'light' },
+      series: percent.length ? percent : [100],
+      labels: labels.length ? labels : ['ไม่มีข้อมูล'],
+      colors: percent.length ? CHART_COLORS : ['#e0e0e0'],
+      title: { text: 'เปอร์เซ็นต์มูลค่าการเบิก' + (by === 'month' ? 'ตามเดือน' : by === 'agency' ? 'ตามหน่วยงาน' : 'ตามหมวดหมู่'), align: 'center', style: { fontSize: '13px' } },
+      dataLabels: { enabled: percent.length > 0, formatter: val => val.toFixed(1) + '%' },
+      tooltip: { y: { formatter: (val, opt) => percent.length ? `${val.toFixed(2)}% · ${fmtNum(sums[labels[opt.seriesIndex]])} บาท` : '' } },
+      legend: { position: 'bottom' }
+    });
+    chartOrderPercentageObj.render();
+
+    const sumEl = document.getElementById('dashPercentSummary');
+    if (sumEl) sumEl.innerText = `ใบเบิก ${rows.length.toLocaleString()} ใบ · มูลค่ารวม ${fmtNum(totalValue)} บาท`;
+  };
+
+  // ===================== [Supabase] สรุปการเบิกตามผู้เบิก / หน่วยงาน =====================
+  let summaryRowsForExport = [];
+
+  const isReportAdmin = () => ['admin', 'superadmin'].includes((localStorage.getItem('level') || '').toLowerCase());
+
+  const applyReportRoleVisibility = () => {
+    const li = document.getElementById('navReportSummaryUser');
+    if (li) li.style.display = isReportAdmin() ? '' : 'none';
+  };
+
+  const onChangeSumGroupBy = () => {
+    document.getElementById('sumTarget').innerHTML = '';
+    initSummaryFilters();
+    renderSummaryByRequester();
+  };
+
+  const initSummaryFilters = () => {
+    fillYearMonthSelect('sumYear', 'sumMonth', allOrderMaterial, new Date().getFullYear() + 543);
+    const by = document.getElementById('sumGroupBy').value;
+    const tSel = document.getElementById('sumTarget');
+    const keep = tSel.value;
+    let opts;
+    if (by === 'user') {
+      opts = (allDataUsers || []).filter(u => u[0]).map(u => ({ v: u[0], t: `${u[3] || u[1]} (${u[4] || '-'})` }))
+        .sort((a, b) => a.t.localeCompare(b.t, 'th'));
+      tSel.innerHTML = `<option value="all">👥 ผู้เบิกทุกคน</option>` + opts.map(o => `<option value="${o.v}">${o.t}</option>`).join('');
+    } else {
+      const agencies = [...new Set((allDataUsers || []).map(u => u[4]).filter(Boolean))].sort((a, b) => a.localeCompare(b, 'th'));
+      tSel.innerHTML = `<option value="all">🏢 ทุกหน่วยงาน</option>` + agencies.map(a => `<option value="${a}">${a}</option>`).join('');
+    }
+    if ([...tSel.options].some(o => o.value === keep)) tSel.value = keep;
+  };
+
+  /** รวมยอดเบิก: กลุ่ม (ผู้เบิก/หน่วยงาน) → วัสดุ → จำนวน, มูลค่า, จำนวนใบเบิก */
+  const buildSummary = () => {
+    const by = document.getElementById('sumGroupBy').value;
+    const target = document.getElementById('sumTarget').value || 'all';
+    const year = document.getElementById('sumYear').value || 'all';
+    const month = document.getElementById('sumMonth').value || 'all';
+    const status = document.getElementById('sumStatus').value || 'สำเร็จ';
+
+    const groups = {};
+    let orderCount = 0;
+    filterOrders(allOrderMaterial, year, month, status).forEach(row => {
+      const u = getSearchUsers(row[3]);
+      const groupKey = by === 'user' ? row[3] : (u.agency || 'ไม่ระบุหน่วยงาน');
+      if (target !== 'all' && groupKey !== target) return;
+      const groupName = by === 'user' ? `${u.fullname || row[4] || row[3]}${u.agency ? ' (' + u.agency + ')' : ''}` : groupKey;
+      orderCount++;
+      const g = groups[groupKey] || (groups[groupKey] = { name: groupName, items: {}, orders: new Set(), total: 0 });
+      g.orders.add(row[0]);
+      parseOrderDetails(row).forEach(it => {
+        const qty = parseFloat(it.materialQty) || 0;
+        const price = parseFloat(it.materialPrice) || 0;
+        const mat = getSearchMaterial(it.materialID);
+        const key = it.materialID || it.materialName;
+        const item = g.items[key] || (g.items[key] = {
+          id: it.materialID || '', name: it.materialName || mat.name || it.materialID || '-',
+          unit: it.materialUnit || mat.unit || '', qty: 0, value: 0, orders: new Set()
+        });
+        item.qty += qty;
+        item.value += qty * price;
+        item.orders.add(row[0]);
+        g.total += qty * price;
+      });
+    });
+
+    const list = Object.values(groups).sort((a, b) => b.total - a.total);
+    list.forEach(g => { g.itemList = Object.values(g.items).sort((a, b) => b.value - a.value); });
+    const periodText = (month === 'all' ? 'ทุกเดือน' : MONTHS_TH_FULL[month - 1]) + ' ' + (year === 'all' ? 'ทุกปี' : 'ปี พ.ศ. ' + year);
+    return { by, list, orderCount, periodText, status };
+  };
+
+  const renderSummaryByRequester = () => {
+    const { by, list, orderCount, periodText, status } = buildSummary();
+    document.getElementById('sumHeadGroup').innerText = by === 'user' ? 'ผู้เบิก' : 'หน่วยงาน';
+    const table = document.getElementById('tableSummaryRequester');
+    table.innerHTML = '';
+    summaryRowsForExport = [];
+
+    const grandTotal = list.reduce((t, g) => t + g.total, 0);
+    const itemKinds = new Set(); list.forEach(g => g.itemList.forEach(i => itemKinds.add(i.id || i.name)));
+    document.getElementById('sumStatCards').innerHTML = [
+      ['📄 ใบเบิก', orderCount.toLocaleString() + ' ใบ'],
+      [by === 'user' ? '👤 ผู้เบิก' : '🏢 หน่วยงาน', list.length.toLocaleString()],
+      ['📦 รายการวัสดุ', itemKinds.size.toLocaleString() + ' รายการ'],
+      ['💰 มูลค่ารวม', fmtNum(grandTotal) + ' บาท']
+    ].map(([l, v]) => `<div class="col-6 col-md-3"><div class="border rounded-3 p-2 text-center bg-light">
+        <div class="text-muted" style="font-size:12px;">${l}</div><div class="fw-bold">${v}</div></div></div>`).join('') +
+      `<div class="col-12 text-muted" style="font-size:12px;">ช่วงเวลา: ${periodText} · สถานะ: ${status === 'all' ? 'ทุกสถานะ' : status}</div>`;
+
+    if (!list.length) {
+      table.insertRow().innerHTML = `<td colspan='7' class='fw-bold text-danger text-center p-4'><i class='fa-solid fa-circle-info text-danger'></i> ไม่พบข้อมูล! 😓</td>`;
+      return;
+    }
+
+    let n = 0;
+    list.forEach(g => {
+      const pct = grandTotal > 0 ? (g.total / grandTotal * 100).toFixed(1) : '0.0';
+      const head = table.insertRow();
+      head.className = 'table-light';
+      head.innerHTML = `<td colspan="5" class="fw-bold" style="font-size:14px;">${g.name}</td>
+        <td class="text-end fw-bold" style="font-size:14px;">${fmtNum(g.total)}<br><small class="text-muted">${pct}%</small></td>
+        <td class="text-center fw-bold" style="font-size:14px;">${g.orders.size} ใบ</td>`;
+      g.itemList.forEach(it => {
+        n++;
+        table.insertRow().innerHTML = `
+          <td class="text-center" style="font-size:14px;">${n}</td>
+          <td></td>
+          <td style="font-size:14px;">${it.name}<br><small class="text-muted">${it.id}</small></td>
+          <td class="text-center" style="font-size:14px;">${it.qty.toLocaleString()}</td>
+          <td class="text-center" style="font-size:14px;">${it.unit}</td>
+          <td class="text-end" style="font-size:14px;">${fmtNum(it.value)}</td>
+          <td class="text-center" style="font-size:14px;">${it.orders.size}</td>`;
+        summaryRowsForExport.push([g.name, it.id, it.name, it.qty, it.unit, Number(it.value.toFixed(2)), it.orders.size]);
+      });
+      summaryRowsForExport.push([g.name + ' (รวม)', '', '', '', '', Number(g.total.toFixed(2)), g.orders.size]);
+    });
+    const foot = table.insertRow();
+    foot.innerHTML = `<td colspan="5" class="text-end fw-bold">รวมทั้งสิ้น</td>
+      <td class="text-end fw-bold">${fmtNum(grandTotal)}</td><td class="text-center fw-bold">${orderCount} ใบ</td>`;
+    summaryRowsForExport.push(['รวมทั้งสิ้น', '', '', '', '', Number(grandTotal.toFixed(2)), orderCount]);
+  };
+
+  const summaryTitle = () => {
+    const { by, periodText, status } = buildSummary();
+    return `สรุปการเบิกวัสดุ${by === 'user' ? 'ตามผู้เบิก' : 'ตามหน่วยงาน'} ${periodText} (สถานะ: ${status === 'all' ? 'ทุกสถานะ' : status})`;
+  };
+
+  const exportSummaryToExcel = () => {
+    if (!summaryRowsForExport.length) { createToast("❗ ไม่มีข้อมูลสำหรับส่งออก", 0); return; }
+    const by = document.getElementById('sumGroupBy').value;
+    const headers = [by === 'user' ? 'ผู้เบิก' : 'หน่วยงาน', 'รหัสวัสดุ', 'วัสดุ', 'จำนวน', 'หน่วย', 'มูลค่า (บาท)', 'จำนวนใบเบิก'];
+    const ws = XLSX.utils.aoa_to_sheet([[summaryTitle()], [], headers, ...summaryRowsForExport]);
+    const wb = XLSX.utils.book_new();
+    XLSX.utils.book_append_sheet(wb, ws, "สรุปการเบิก");
+    XLSX.writeFile(wb, 'สรุปการเบิกวัสดุ.xlsx');
+  };
+
+  const exportSummaryToPDF = () => {
+    if (!summaryRowsForExport.length) { createToast("❗ ไม่มีข้อมูลสำหรับส่งออก", 0); return; }
+    const by = document.getElementById('sumGroupBy').value;
+    const headers = [by === 'user' ? 'ผู้เบิก' : 'หน่วยงาน', 'วัสดุ', 'จำนวน', 'หน่วย', 'มูลค่า (บาท)', 'ใบเบิก']
+      .map(h => ({ text: h, style: 'tableHeader', alignment: 'center' }));
+    const body = summaryRowsForExport.map(r => {
+      const isTotal = String(r[0]).endsWith('(รวม)') || r[0] === 'รวมทั้งสิ้น';
+      return [
+        { text: removeEmoji(String(r[0])), bold: isTotal },
+        { text: removeEmoji(String(r[2] || '')) },
+        { text: r[3] === '' ? '' : String(r[3]), alignment: 'center' },
+        { text: String(r[4] || ''), alignment: 'center' },
+        { text: fmtNum(r[5]), alignment: 'right', bold: isTotal },
+        { text: String(r[6]), alignment: 'center', bold: isTotal }
+      ];
+    });
+    pdfMake.createPdf({
+      pageSize: 'A4', pageOrientation: 'portrait', pageMargins: [30, 40, 30, 40],
+      content: [
+        { text: summaryTitle(), style: 'header' },
+        { table: { headerRows: 1, widths: ['*', '*', 'auto', 'auto', 'auto', 'auto'], body: [headers, ...body] }, layout: 'lightHorizontalLines' }
+      ],
+      defaultStyle: { font: 'THSarabunNew', fontSize: 14 },
+      styles: { header: { fontSize: 18, bold: true, alignment: 'center', margin: [0, 0, 0, 12] }, tableHeader: { bold: true, fontSize: 14, color: 'black' } }
+    }).open();
+  };
+
+  const changePageReport = (data, type = null) => {
+    for (let i = 1; i <= 4; i++) {
+      $("#pageReport" + i).toggle(i === data);
+    }
+
+    if (data === 4) {
+      initSummaryFilters();
+      renderSummaryByRequester();
+    }
+
+    if (data === 2) {
+      if (type === 'minQty') {
+        const belowMin = allDataMaterial.filter(row => parseFloat(row[3]) < parseFloat(row[6]));
+        renderReportQtyTable(belowMin);
+        filteredRpLogMaterialC = belowMin;
+      } else if (type === 'maxQty') {
+        const aboveMax = allDataMaterial.filter(row => parseFloat(row[3]) > parseFloat(row[7]));
+        renderReportQtyTable(aboveMax);
+        filteredRpLogMaterialC = aboveMax;
+      } else {
+        renderReportQtyTable(allDataMaterial);
+      }
+    }
+
+    if (data === 3) {
+      const expiredList = allDataMaterial.filter(row => {
+        if (!row[10]) return false;
+        const [day, month, year] = row[10].split('/').map(Number);
+        const expireDate = new Date(year, month - 1, day);
+        const today = new Date();
+        return expireDate < today;
+      });
+
+      renderReportExpireTable(expiredList);
+      filteredRpExpireD = expiredList;
+    }
+  };
+
+  let filteredRpLogMaterialB = [];
+  let currentRpLogMaterialB = 1;
+  let itemsPerRpLogMaterialB = 10;
+
+  const renderReportLogMaterialB = (data) => {
+    const table = document.getElementById('tableReportMaterialB');
+    table.innerHTML = '';
+
+    const startIndex = (currentRpLogMaterialB - 1) * itemsPerRpLogMaterialB;
+    const endIndex = startIndex + itemsPerRpLogMaterialB;
+    const logrp = data.slice(startIndex, endIndex);
+
+    const startRow = startIndex + 1;
+    const endRow = startIndex + logrp.length;
+    const totalRows = data.length;
+
+    document.getElementById('paginationReportMaterialBInfo').innerText = `แสดง ${startRow} ถึง ${endRow} จาก ${totalRows} แถว`;
+
+    if (logrp.length === 0) {
+      const row = table.insertRow();
+      row.innerHTML = `<td colspan='6' class='fw-bold text-danger text-center p-4'><i class='fa-solid fa-circle-info text-danger'></i> ไม่พบข้อมูล! 😓</td>`;
+      return;
+    }
+
+    logrp.forEach((rowIndex, index) => {
+      const items = getSearchMaterial(rowIndex[0]);
+      if (!items.name) return;
+
+      const rowNumber = startIndex + index + 1;
+
+      let statusClass = '';
+      let statusIcon = '';
+
+      if (rowIndex[5] === 'เบิก') {
+        statusClass = 'status error';
+        statusIcon = '<i class="fa-solid fa-circle-chevron-right"></i>';
+      } else if (rowIndex[5] === 'แก้ไข (คืน)') {
+        statusClass = 'status success';
+        statusIcon = '<i class="fa-solid fa-circle-chevron-left"></i>';
+      } else if (rowIndex[5] === 'ยกเลิก (คืน)') {
+        statusClass = 'status warning';
+        statusIcon = '<i class="fa-solid fa-rotate-left"></i>';
+      } else if (rowIndex[5] === 'รับเข้า') {
+        statusClass = 'status success';
+        statusIcon = '<i class="fa-solid fa-circle-plus"></i>';
+      }
+
+
+      const qty = parseFloat(rowIndex[1]);
+      const qtyClass = qty < 0 ? 'status error' : 'status success';
+
+      var row = table.insertRow();
+      row.innerHTML = `
+      <td class="text-center"><span style="font-size: 14px;">${rowNumber}</span></td>
+      <td>
+        <img class="rounded-circle" src="${items.picture ? items.picture : DEFAULT_MAT_IMG}" alt="ImageMaterial" height="32" width="32" style="margin-right: 10px;">
+        <span style="font-size: 14px;">${items.name}</span>
+      </td>
+      <td><span style="font-size: 14px;">${rowIndex[2] ? rowIndex[2] : '❌ N/A'}</span></td>
+      <td class="text-center"><span class="${qtyClass}" style="font-size: 14px;">${qty}</span></td>
+      <td><span style="font-size: 14px;">${rowIndex[4] ? rowIndex[4] : '❌ N/A'}</span></td>
+      <td class="text-center"><span class="${statusClass}" style="font-size: 14px;">${statusIcon} ${rowIndex[5]}</span></td>
+    `;
+    });
+
+    renderPageReportLogMaterialB(data);
+  }
+
+  const renderPageReportLogMaterialB = (data) => {
+    const totalPages = Math.ceil(data.length / itemsPerRpLogMaterialB);
+    const paginationContainer = document.getElementById('paginationReportMaterialB');
+    paginationContainer.innerHTML = '';
+
+    const ul = document.createElement('ul');
+    ul.className = "custom-pagination";
+
+    const createPageButton = (htmlContent, page, isDisabled = false, isActive = false) => {
+      const li = document.createElement('li');
+      if (isDisabled) li.classList.add('disabled');
+      if (isActive) li.classList.add('active');
+
+      const button = document.createElement('button');
+      button.innerHTML = htmlContent;
+      button.addEventListener('click', () => {
+        if (!isDisabled) {
+          currentRpLogMaterialB = page;
+          renderReportLogMaterialB(data);
+        }
+      });
+      li.appendChild(button);
+      return li;
+    };
+
+    ul.appendChild(createPageButton('<i class="fa-solid fa-angles-left"></i>', 1, currentRpLogMaterialB === 1));
+
+    ul.appendChild(createPageButton('<i class="fa-solid fa-angle-left"></i>', currentRpLogMaterialB - 1, currentRpLogMaterialB === 1));
+
+    let startPage, endPage;
+    if (totalPages <= 3) {
+      startPage = 1;
+      endPage = totalPages;
+    } else {
+      if (currentRpLogMaterialB <= 2) {
+        startPage = 1;
+        endPage = 3;
+      } else if (currentRpLogMaterialB + 1 >= totalPages) {
+        startPage = totalPages - 2;
+        endPage = totalPages;
+      } else {
+        startPage = currentRpLogMaterialB - 1;
+        endPage = currentRpLogMaterialB + 1;
+      }
+    }
+
+    for (let i = startPage; i <= endPage; i++) {
+      ul.appendChild(createPageButton(i, i, false, currentRpLogMaterialB === i));
+    }
+
+    ul.appendChild(createPageButton('<i class="fa-solid fa-angle-right"></i>', currentRpLogMaterialB + 1, currentRpLogMaterialB === totalPages));
+
+    ul.appendChild(createPageButton('<i class="fa-solid fa-angles-right"></i>', totalPages, currentRpLogMaterialB === totalPages));
+
+    paginationContainer.appendChild(ul);
+  };
+
+  const searchItemReportB = () => {
+    const startDateInput = document.getElementById('startDateReportB').value;
+    const endDateInput = document.getElementById('endDateReportB').value;
+
+    if (!startDateInput || !endDateInput) {
+      createToast("❗ กรุณาเลือกช่วงวันที่ก่อนค้นหา", 0);
+      return;
+    }
+
+    const parseDate = (str) => {
+      const [dd, mm, yyyy] = str.split('/');
+      return new Date(`${yyyy}-${mm}-${dd}`);
+    };
+
+    const start = new Date(startDateInput);
+    const end = new Date(endDateInput);
+
+    filteredRpLogMaterialB = allDataLogMaterial_DB.filter(row => {
+      const actionDate = parseDate(row[2]);
+      return actionDate >= start && actionDate <= end;
+    });
+
+    currentRpLogMaterialB = 1;
+    renderReportLogMaterialB(filteredRpLogMaterialB);
+
+    document.getElementById("btnSearchItemReportB").style.display = "none";
+    document.getElementById("btnClearItemReportB").style.display = "block";
+  };
+
+  const clearSearchItemReportB = () => {
+    document.getElementById('startDateReportB').value = '';
+    document.getElementById('endDateReportB').value = '';
+
+    filteredRpLogMaterialB = allDataLogMaterial_DB;
+    currentRpLogMaterialB = 1;
+    renderReportLogMaterialB(filteredRpLogMaterialB);
+
+    document.getElementById("btnSearchItemReportB").style.display = "block";
+    document.getElementById("btnClearItemReportB").style.display = "none";
+  };
+
+  let filteredRpLogMaterialC = [];
+  let currentRpLogMaterialC = 1;
+  let itemsPerRpLogMaterialC = 10;
+
+  const renderReportQtyTable = (data) => {
+    const table = document.getElementById('tableReportMaterialC');
+    table.innerHTML = '';
+
+    const startIndex = (currentRpLogMaterialC - 1) * itemsPerRpLogMaterialC;
+    const endIndex = startIndex + itemsPerRpLogMaterialC;
+    const logqyt = data.slice(startIndex, endIndex);
+
+    const startRow = startIndex + 1;
+    const endRow = startIndex + logqyt.length;
+    const totalRows = data.length;
+
+    document.getElementById('paginationReportMaterialCInfo').innerText = `แสดง ${startRow} ถึง ${endRow} จาก ${totalRows} แถว`;
+
+    if (logqyt.length === 0) {
+      const row = table.insertRow();
+      row.innerHTML = `<td colspan='7' class='fw-bold text-danger text-center p-4'>
+      <i class='fa-solid fa-circle-info text-danger'></i> ไม่พบข้อมูล! 😓</td>`;
+      return;
+    }
+
+    logqyt.forEach((rowIndex, index) => {
+
+      const rowNumber = startIndex + index + 1;
+
+      let qtyStatus = '<span class="status error">❌ N/A</span>';
+      const qty = parseFloat(rowIndex[3]);
+      const minQty = parseFloat(rowIndex[6]);
+      const maxQty = parseFloat(rowIndex[7]);
+
+      if (!isNaN(qty) && !isNaN(minQty) && !isNaN(maxQty)) {
+        if (qty < minQty) {
+          qtyStatus = `<span class="status error">❌ ต่ำกว่าเกณฑ์</span>`;
+        } else if (qty > maxQty) {
+          qtyStatus = `<span class="status warning">⚠️ สูงกว่าเกณฑ์</span>`;
+        } else {
+          qtyStatus = `<span class="status success">✅ ปกติ</span>`;
+        }
+      }
+
+      const statusText = rowIndex[13] === "TRUE" ? "พร้อมใช้" : "ไม่พร้อมใช้งาน";
+      const statusClass = rowIndex[13] === "TRUE" ? "status success" : "status error";
+
+      var row = table.insertRow();
+      row.innerHTML = `
+      <td class="text-center"><span style="font-size: 14px;">${rowNumber}</span></td>
+      <td>
+        <img class="rounded-circle" src="${rowIndex[12] ? rowIndex[12] : DEFAULT_MAT_IMG}" alt="ImageMaterial" height="32" width="32" style="margin-right: 10px;">
+        <span style="font-size: 14px;">${rowIndex[2] ? rowIndex[2] : '❌ N/A'}</span>
+      </td>
+      <td class="text-center"><span style="font-size: 14px;">${rowIndex[3] ? rowIndex[3] : '❌ N/A'} ${rowIndex[4] ? rowIndex[4] : '❌ N/A'}</span></td>
+      <td class="text-center">${qtyStatus}</td>
+      <td class="text-end"><span style="font-size: 14px;">${rowIndex[6] ? rowIndex[6] : '❌ N/A'} <i class="fa-solid fa-circle-arrow-down fa-lg" style="color: var(--bs-red);"></i></span></td>
+      <td class="text-end"><span style="font-size: 14px;">${rowIndex[7] ? rowIndex[7] : '❌ N/A'} <i class="fa-solid fa-circle-arrow-up fa-lg" style="color: var(--bs-green);"></i></span></td>
+      <td class="text-center"><span class="${statusClass}">${statusText}</span></td>
+    `;
+    });
+
+    renderPageReportQtyTable(data);
+  }
+
+  const renderPageReportQtyTable = (data) => {
+    const totalPages = Math.ceil(data.length / itemsPerRpLogMaterialC);
+    const paginationContainer = document.getElementById('paginationReportMaterialC');
+    paginationContainer.innerHTML = '';
+
+    const ul = document.createElement('ul');
+    ul.className = "custom-pagination";
+
+    const createPageButton = (htmlContent, page, isDisabled = false, isActive = false) => {
+      const li = document.createElement('li');
+      if (isDisabled) li.classList.add('disabled');
+      if (isActive) li.classList.add('active');
+
+      const button = document.createElement('button');
+      button.innerHTML = htmlContent;
+      button.addEventListener('click', () => {
+        if (!isDisabled) {
+          currentRpLogMaterialC = page;
+          renderPageReportQtyTable(data);
+        }
+      });
+      li.appendChild(button);
+      return li;
+    };
+
+    ul.appendChild(createPageButton('<i class="fa-solid fa-angles-left"></i>', 1, currentRpLogMaterialC === 1));
+
+    ul.appendChild(createPageButton('<i class="fa-solid fa-angle-left"></i>', currentRpLogMaterialC - 1, currentRpLogMaterialC === 1));
+
+    let startPage, endPage;
+    if (totalPages <= 3) {
+      startPage = 1;
+      endPage = totalPages;
+    } else {
+      if (currentRpLogMaterialC <= 2) {
+        startPage = 1;
+        endPage = 3;
+      } else if (currentRpLogMaterialC + 1 >= totalPages) {
+        startPage = totalPages - 2;
+        endPage = totalPages;
+      } else {
+        startPage = currentRpLogMaterialC - 1;
+        endPage = currentRpLogMaterialC + 1;
+      }
+    }
+
+    for (let i = startPage; i <= endPage; i++) {
+      ul.appendChild(createPageButton(i, i, false, currentRpLogMaterialC === i));
+    }
+
+    ul.appendChild(createPageButton('<i class="fa-solid fa-angle-right"></i>', currentRpLogMaterialC + 1, currentRpLogMaterialC === totalPages));
+
+    ul.appendChild(createPageButton('<i class="fa-solid fa-angles-right"></i>', totalPages, currentRpLogMaterialC === totalPages));
+
+    paginationContainer.appendChild(ul);
+  };
+
+  let filteredRpExpireD = [];
+  let currentRpExpireD = 1;
+  let itemsPerRpExpireD = 10;
+
+  const renderReportExpireTable = (data) => {
+    const table = document.getElementById('tableReportMaterialD');
+    table.innerHTML = '';
+
+    const startIndex = (currentRpExpireD - 1) * itemsPerRpExpireD;
+    const endIndex = startIndex + itemsPerRpExpireD;
+    const logex = data.slice(startIndex, endIndex);
+
+    const startRow = startIndex + 1;
+    const endRow = startIndex + logex.length;
+    const totalRows = data.length;
+
+    document.getElementById('paginationReportMaterialDInfo').innerText = `แสดง ${startRow} ถึง ${endRow} จาก ${totalRows} แถว`;
+
+    if (logex.length === 0) {
+      const row = table.insertRow();
+      row.innerHTML = `<td colspan='7' class='fw-bold text-danger text-center p-4'>
+      <i class='fa-solid fa-circle-info text-danger'></i> ไม่พบข้อมูล! 😓</td>`;
+      return;
+    }
+
+    logex.forEach((rowIndex, index) => {
+      const rowNumber = startIndex + index + 1;
+
+      let qtyStatus = '<span class="status error">❌ N/A</span>';
+      const qty = parseFloat(rowIndex[3]);
+      const minQty = parseFloat(rowIndex[6]);
+      const maxQty = parseFloat(rowIndex[7]);
+
+      if (!isNaN(qty) && !isNaN(minQty) && !isNaN(maxQty)) {
+        if (qty < minQty) {
+          qtyStatus = `<span class="status error">❌ ต่ำกว่าเกณฑ์</span>`;
+        } else if (qty > maxQty) {
+          qtyStatus = `<span class="status warning">⚠️ สูงกว่าเกณฑ์</span>`;
+        } else {
+          qtyStatus = `<span class="status success">✅ ปกติ</span>`;
+        }
+      }
+
+      let expireText = '<span class="status error">❌ N/A</span>';
+      if (rowIndex[10]) {
+        const [day, month, year] = rowIndex[10].split('/').map(Number);
+        const expireDate = new Date(year, month - 1, day);
+        const today = new Date();
+        const timeDiff = expireDate - today;
+        const daysRemaining = Math.ceil(timeDiff / (1000 * 60 * 60 * 24));
+
+        if (daysRemaining < 0) {
+          expireText = `<span class="status error">❌ หมดอายุ</span>`;
+        } else {
+          expireText = `<span class="status warning">⌛ คงเหลือ ${daysRemaining} วัน</span>`;
+        }
+      }
+
+      var row = table.insertRow();
+      row.innerHTML = `
+      <td class="text-center"><span style="font-size: 14px;">${rowNumber}</span></td>
+      <td>
+        <img class="rounded-circle" src="${rowIndex[12] ? rowIndex[12] : DEFAULT_MAT_IMG}" alt="ImageMaterial" height="32" width="32" style="margin-right: 10px;">
+        <span style="font-size: 14px;">${rowIndex[2] ? rowIndex[2] : '❌ N/A'}</span>
+      </td>
+      <td class="text-center"><span style="font-size: 14px;">${rowIndex[3] ? rowIndex[3] : '❌ N/A'} ${rowIndex[4] ? rowIndex[4] : '❌ N/A'}</span></td>
+      <td class="text-center">${qtyStatus}</td>
+      <td class="text-end"><span style="font-size: 14px;">${rowIndex[6] ? rowIndex[6] : '❌ N/A'} <i class="fa-solid fa-circle-arrow-down fa-lg" style="color: var(--bs-red);"></i></span></td>
+      <td class="text-end"><span style="font-size: 14px;">${rowIndex[7] ? rowIndex[7] : '❌ N/A'} <i class="fa-solid fa-circle-arrow-up fa-lg" style="color: var(--bs-green);"></i></span></td>
+      <td class="text-center">${expireText}</td>
+    `;
+    });
+    renderPageReportExpireTable(data);
+  }
+
+  const renderPageReportExpireTable = (data) => {
+    const totalPages = Math.ceil(data.length / itemsPerRpExpireD);
+    const paginationContainer = document.getElementById('paginationReportMaterialD');
+    paginationContainer.innerHTML = '';
+
+    const ul = document.createElement('ul');
+    ul.className = "custom-pagination";
+
+    const createPageButton = (htmlContent, page, isDisabled = false, isActive = false) => {
+      const li = document.createElement('li');
+      if (isDisabled) li.classList.add('disabled');
+      if (isActive) li.classList.add('active');
+
+      const button = document.createElement('button');
+      button.innerHTML = htmlContent;
+      button.addEventListener('click', () => {
+        if (!isDisabled) {
+          currentRpExpireD = page;
+          renderPageReportExpireTable(data);
+        }
+      });
+      li.appendChild(button);
+      return li;
+    };
+
+    ul.appendChild(createPageButton('<i class="fa-solid fa-angles-left"></i>', 1, currentRpExpireD === 1));
+
+    ul.appendChild(createPageButton('<i class="fa-solid fa-angle-left"></i>', currentRpExpireD - 1, currentRpExpireD === 1));
+
+    let startPage, endPage;
+    if (totalPages <= 3) {
+      startPage = 1;
+      endPage = totalPages;
+    } else {
+      if (currentRpExpireD <= 2) {
+        startPage = 1;
+        endPage = 3;
+      } else if (currentRpExpireD + 1 >= totalPages) {
+        startPage = totalPages - 2;
+        endPage = totalPages;
+      } else {
+        startPage = currentRpExpireD - 1;
+        endPage = currentRpExpireD + 1;
+      }
+    }
+
+    for (let i = startPage; i <= endPage; i++) {
+      ul.appendChild(createPageButton(i, i, false, currentRpExpireD === i));
+    }
+
+    ul.appendChild(createPageButton('<i class="fa-solid fa-angle-right"></i>', currentRpExpireD + 1, currentRpExpireD === totalPages));
+
+    ul.appendChild(createPageButton('<i class="fa-solid fa-angles-right"></i>', totalPages, currentRpExpireD === totalPages));
+
+    paginationContainer.appendChild(ul);
+  };
+
+  const headersMap = {
+    tableReportMaterialB: ["ลำดับ", "วัสดุ", "วันที่เบิก", "จำนวน", "ใบเบิก", "สถานะ"],
+    tableReportMaterialC: ["ลำดับ", "วัสดุ", "จำนวน", "เกณฑ์", "ขั้นต่ำ", "ขั้นสูง", "สถานะ"],
+    tableReportMaterialD: ["ลำดับ", "วัสดุ", "จำนวน", "เกณฑ์", "ขั้นต่ำ", "ขั้นสูง", "สถานะ"]
+  };
+
+  const removeEmoji = (text) => {
+    return text.replace(/[\u{1F300}-\u{1FAFF}\u{2600}-\u{26FF}\u{2700}-\u{27BF}\u{1F600}-\u{1F64F}\u231B]/gu, '').trim();
+  };
+
+  const getStatusText = (qty, minQty, maxQty) => {
+    qty = parseFloat(qty);
+    minQty = parseFloat(minQty);
+    maxQty = parseFloat(maxQty);
+    if (isNaN(qty) || isNaN(minQty) || isNaN(maxQty)) return '❌ N/A';
+    if (qty < minQty) return '❌ ต่ำกว่าเกณฑ์';
+    if (qty > maxQty) return '⚠️ สูงกว่าเกณฑ์';
+    return '✅ ปกติ';
+  };
+
+  const getExpireText = (dateStr) => {
+    if (!dateStr) return '❌ N/A';
+    const [day, month, year] = dateStr.split('/').map(Number);
+    const expireDate = new Date(year, month - 1, day);
+    const today = new Date();
+    const diff = expireDate - today;
+    const days = Math.ceil(diff / (1000 * 60 * 60 * 24));
+    return days < 0 ? '❌ หมดอายุ' : `⌛ คงเหลือ ${days} วัน`;
+  };
+
+  const exportTableToExcel = (tableId, fileName = "Report.xlsx") => {
+    let data = [];
+    let headers = (headersMap[tableId] || []).map(h => removeEmoji(h)); // ลบ emoji จากหัวตาราง
+
+    if (tableId === 'tableReportMaterialB') {
+      data = filteredRpLogMaterialB.map((row, index) => {
+        const items = getSearchMaterial(row[0]);
+        const qty = parseFloat(row[1]);
+        return [
+          index + 1,
+          removeEmoji(items.name || 'N/A'),
+          removeEmoji(row[2] || 'N/A'),
+          qty,
+          removeEmoji(row[4] || 'N/A'),
+          removeEmoji(row[5] || 'N/A'),
+        ];
+      });
+    } else if (tableId === 'tableReportMaterialC') {
+      data = filteredRpLogMaterialC.map((row, index) => {
+        const qty = parseFloat(row[3]);
+        return [
+          index + 1,
+          removeEmoji(row[2] || 'N/A'),
+          removeEmoji(`${row[3] || 0} ${row[4] || ''}`),
+          removeEmoji(getStatusText(qty, row[6], row[7])),
+          row[6] || 0,
+          row[7] || 0,
+          removeEmoji(row[13] === 'TRUE' ? 'พร้อมใช้' : 'ไม่พร้อมใช้งาน'),
+        ];
+      });
+    } else if (tableId === 'tableReportMaterialD') {
+      data = filteredRpExpireD.map((row, index) => {
+        const qty = parseFloat(row[3]);
+        return [
+          index + 1,
+          removeEmoji(row[2] || 'N/A'),
+          removeEmoji(`${row[3] || 0} ${row[4] || ''}`),
+          removeEmoji(getStatusText(qty, row[6], row[7])),
+          row[6] || 0,
+          row[7] || 0,
+          removeEmoji(getExpireText(row[10])),
+        ];
+      });
+    } else {
+      return;
+    }
+
+    const worksheet = XLSX.utils.aoa_to_sheet([headers, ...data]);
+    const workbook = XLSX.utils.book_new();
+    XLSX.utils.book_append_sheet(workbook, worksheet, "รายงาน");
+    XLSX.writeFile(workbook, fileName);
+  };
+
+  const exportTableToPDF = (tableId, title = "รายงานวัสดุ") => {
+    let data = [];
+    let headers = (headersMap[tableId] || []).map(h => ({
+      text: removeEmoji(h),
+      style: 'tableHeader',
+      alignment: 'center'
+    }));
+
+    if (tableId === 'tableReportMaterialB') {
+      data = filteredRpLogMaterialB.map((row, index) => {
+        const items = getSearchMaterial(row[0]);
+        const qty = parseFloat(row[1]);
+        return [
+          { text: index + 1, alignment: 'center' },
+          { text: removeEmoji(items.name || 'N/A'), alignment: 'left' },
+          { text: removeEmoji(row[2] || 'N/A'), alignment: 'center' },
+          { text: qty, alignment: 'center' },
+          { text: removeEmoji(row[4] || 'N/A'), alignment: 'center' },
+          { text: removeEmoji(row[5] || 'N/A'), alignment: 'center' }
+        ];
+      });
+    } else if (tableId === 'tableReportMaterialC') {
+      data = filteredRpLogMaterialC.map((row, index) => {
+        const qty = parseFloat(row[3]);
+        return [
+          { text: index + 1, alignment: 'center' },
+          { text: removeEmoji(row[2] || 'N/A'), alignment: 'left' },
+          { text: removeEmoji(`${row[3] || 0} ${row[4] || ''}`), alignment: 'center' },
+          { text: removeEmoji(getStatusText(qty, row[6], row[7])), alignment: 'center' },
+          { text: row[6] || 0, alignment: 'center' },
+          { text: row[7] || 0, alignment: 'center' },
+          { text: removeEmoji(row[13] === 'TRUE' ? 'พร้อมใช้' : 'ไม่พร้อมใช้งาน'), alignment: 'center' }
+        ];
+      });
+    } else if (tableId === 'tableReportMaterialD') {
+      data = filteredRpExpireD.map((row, index) => {
+        const qty = parseFloat(row[3]);
+        return [
+          { text: index + 1, alignment: 'center' },
+          { text: removeEmoji(row[2] || 'N/A'), alignment: 'left' },
+          { text: removeEmoji(`${row[3] || 0} ${row[4] || ''}`), alignment: 'center' },
+          { text: removeEmoji(getStatusText(qty, row[6], row[7])), alignment: 'center' },
+          { text: row[6] || 0, alignment: 'center' },
+          { text: row[7] || 0, alignment: 'center' },
+          { text: removeEmoji(getExpireText(row[10])), alignment: 'center' }
+        ];
+      });
+    } else {
+      return;
+    }
+
+    const widths = headers.map((_, i) => (i === 1 ? '*' : 'auto'));
+
+    const docDefinition = {
+      pageSize: 'A4',
+      pageOrientation: 'portrait',
+      pageMargins: [40, 40, 40, 40],
+      content: [
+        { text: removeEmoji(title), style: 'header' },
+        {
+          table: {
+            headerRows: 1,
+            widths: widths,
+            body: [headers, ...data]
+          },
+          layout: 'lightHorizontalLines'
+        }
+      ],
+      defaultStyle: {
+        font: 'THSarabunNew',
+        fontSize: 14,
+      },
+      styles: {
+        header: {
+          fontSize: 18,
+          bold: true,
+          alignment: 'center',
+          margin: [0, 0, 0, 12]
+        },
+        tableHeader: {
+          bold: true,
+          fontSize: 14,
+          color: 'black'
+        }
+      }
+    };
+    pdfMake.createPdf(docDefinition).open();
+  };
+</script>

@@ -1,0 +1,463 @@
+<div class="row g-3 mt-2 mb-2">
+  <div class="col-12 col-md-12">
+    <div class="card border-0 shadow-sm">
+      <div class="card-header bg-white">
+        <div class="row g-3">
+          <div class="col-12 col-md-6 mb-2 mb-md-0">🖥️ ข้อมูลผู้ใช้งาน</div>
+          <div class="col-12 col-md-6 d-flex flex-wrap justify-content-md-end">
+            <select class="form-control me-2 mb-2 mb-md-0" style="width: auto;" onchange="updateItemsUsers(this.value)">
+              <option value="10">✅ 10</option>
+              <option value="20">✅ 25</option>
+              <option value="50">✅ 50</option>
+              <option value="100">✅ 100</option>
+              <option value="all">✅ ทั้งหมด</option>
+            </select>
+            <input type="search" class="form-control me-2 mb-2 mb-md-0" style="width: auto;" id="searchUsers1"
+              placeholder="🔍ค้นหาข้อมูล..." oninput="filterUserss()">
+            <button class="btn upload-button btn-sm me-2 mb-2 mb-md-0" data-bs-target="#registerUsersModal"
+              data-bs-toggle="modal"><i class="fa-solid fa-plus"></i> เพิ่มผู้ใช้งาน</button>
+          </div>
+        </div>
+      </div>
+      <div class="card-body rounded-4">
+        <div class="custom-table-responsive">
+          <table class="table table-sm">
+            <thead>
+              <tr>
+                <th scope="col" class="text-center">Email</th>
+                <th scope="col" class="text-center">ชื่อผู้ใช้งาน</th>
+                <th scope="col" class="text-center">หน่วยงาน</th>
+                <th scope="col" class="text-center">ฝ่าย</th>
+                <th scope="col" class="text-center">Status</th>
+                <th scope="col" class="text-center">สิทธิ์การใช้</th>
+                <th scope="col" class="text-center"></th>
+              </tr>
+            </thead>
+            <tbody id="tableUsers-table"></tbody>
+          </table>
+        </div>
+        <div class="row mt-1">
+          <div class="col-12 col-md-6 mb-2 mb-md-0 align-items-center" id="paginationUsersInfo"></div>
+          <div class="col-12 col-md-6 d-flex justify-content-md-end align-items-center">
+            <div id="paginationUsers"></div>
+          </div>
+        </div>
+      </div>
+    </div>
+  </div>
+</div>
+
+<script>
+  let allDataLogUsers = [];
+
+  const showGetDataLogUsers = () => {
+    return new Promise((resolve, reject) => {
+      google.script.run
+        .withSuccessHandler(data => {
+          allDataLogUsers = data;
+          resolve();
+        })
+        .withFailureHandler(err => {
+          console.error("โหลด LogUsers ล้มเหลว:", err);
+          reject(err);
+        })
+        .getDataLogUsers();
+    });
+  };
+
+  let allDataUsers = [];
+  let previousDataUsers = [];
+
+  const showGetDataUsers = () => {
+    return new Promise((resolve, reject) => {
+      google.script.run
+        .withSuccessHandler((data) => {
+          const changed = dataHasChanged(data, previousDataUsers);
+          if (changed) {
+            allDataUsers = data;
+            previousDataUsers = JSON.parse(JSON.stringify(data));
+            renderUsers(allDataUsers);
+            renderPageUsers(allDataUsers.length);
+            filteredUsers = allDataUsers;
+          }
+          resolve();
+        })
+        .withFailureHandler((err) => {
+          console.error("โหลดข้อมูลผู้ใช้ล้มเหลว:", err);
+          reject(err);
+        })
+        .getDataUsers();
+    });
+  };
+
+  let filteredUsers = [];
+  let currentUsers = 1;
+  let itemsPerUsers = 10;
+
+  const renderUsers = (res) => {
+    const table = document.getElementById('tableUsers-table');
+    table.innerHTML = '';
+
+    const startIndex = (currentUsers - 1) * itemsPerUsers;
+    const endIndex = startIndex + itemsPerUsers;
+    const emp = res.slice(startIndex, endIndex);
+
+    const startRow = startIndex + 1;
+    const endRow = startIndex + emp.length;
+    const totalRows = res.length;
+
+    document.getElementById('paginationUsersInfo').innerText = `แสดง ${startRow} ถึง ${endRow} จาก ${totalRows} แถว`;
+
+    if (emp.length === 0) {
+      const row = table.insertRow();
+      row.innerHTML = `<td colspan='11' class='fw-bold text-danger text-center p-4'><i class='fa-solid fa-circle-info text-danger'></i> ไม่พบข้อมูล! 😓</td>`;
+      return;
+    }
+
+    emp.forEach((rowIndex) => {
+      let isActive = rowIndex[9] === "TRUE";
+
+      let statusClass = '';
+      switch (rowIndex[6]) {
+        case 'SuperAdmin':
+          statusClass = 'status success';
+          break;
+        case 'Admin':
+          statusClass = 'status warning';
+          break;
+        case 'SuperUser':
+          statusClass = 'status info';
+          break;
+        case 'User':
+          statusClass = 'status error';
+          break;
+        case 'Student':
+          statusClass = 'status info';
+          break;
+        default:
+          statusClass = '';
+      }
+
+      var row = table.insertRow();
+      row.innerHTML = `
+      <td><img class="rounded-circle" src="${rowIndex[7] ? rowIndex[7] : '❌ N/A'}" alt="ImageUsers" height="32" width="32" style="margin-right: 10px;"> <span style="font-size: 14px;">${rowIndex[1] ? rowIndex[1] : '❌ N/A'}</span></td>
+      <td><span style="font-size: 14px;">${rowIndex[3] ? rowIndex[3] : '❌ N/A'}</span></td>
+      <td><span style="font-size: 14px;">${rowIndex[4] ? rowIndex[4] : '❌ N/A'}</span></td>
+      <td><span style="font-size: 14px;">${rowIndex[5] ? rowIndex[5] : '❌ N/A'}</span></td>
+      <td class="text-center"><span class="${statusClass}" style="font-size: 14px;">${rowIndex[6] ? rowIndex[6] : '❌ N/A'}</span></td>
+      <td class="text-center">
+        <div class="custom-switch">
+          <input type="checkbox" ${isActive ? 'checked' : ''} id="switch-${rowIndex[0]}" class="custom-switch-input" onchange="toggleUserStatus('${rowIndex[0]}', this.checked)">
+          <label for="switch-${rowIndex[0]}" class="custom-switch-label"></label>
+        </div>
+      </td>
+      <td class="text-center">
+        <button type='button' class='btn btn-sm me-2 save-button' onclick='recordUser("${rowIndex[0]}");'><i class='fa-solid fa-magnifying-glass'></i></button>
+        <button type='button' class='btn btn-sm me-2 clear-button' onclick='editData("${rowIndex[0]}");'><i class='fa-solid fa-pen-to-square'></i></button>
+        <button type='button' class='btn btn-sm me-2 close-button' onclick='delDataUser("${rowIndex[0]}");'><i class='fa-solid fa-trash-can'></i></button>
+      </td>
+    `;
+    });
+  }
+
+  const renderPageUsers = (totalItems) => {
+    const totalPages = Math.ceil(totalItems / itemsPerUsers);
+    const paginationContainer = document.getElementById('paginationUsers');
+    paginationContainer.innerHTML = '';
+
+    const ul = document.createElement('ul');
+    ul.className = "custom-pagination";
+
+    const createPageButton = (htmlContent, page, isDisabled = false, isActive = false) => {
+      const li = document.createElement('li');
+      if (isDisabled) li.classList.add('disabled');
+      if (isActive) li.classList.add('active');
+
+      const button = document.createElement('button');
+      button.innerHTML = htmlContent;
+      button.addEventListener('click', () => {
+        if (!isDisabled) {
+          currentUsers = page;
+          const dataToRender = filteredUsers.length ? filteredUsers : allDataUsers;
+          renderUsers(dataToRender);
+          renderPageUsers(dataToRender.length);
+        }
+      });
+      li.appendChild(button);
+      return li;
+    };
+
+    ul.appendChild(createPageButton('<i class="fa-solid fa-angles-left"></i>', 1, currentUsers === 1));
+
+    ul.appendChild(createPageButton('<i class="fa-solid fa-angle-left"></i>', currentUsers - 1, currentUsers === 1));
+
+    let startPage, endPage;
+    if (totalPages <= 3) {
+      startPage = 1;
+      endPage = totalPages;
+    } else {
+      if (currentUsers <= 2) {
+        startPage = 1;
+        endPage = 3;
+      } else if (currentUsers + 1 >= totalPages) {
+        startPage = totalPages - 2;
+        endPage = totalPages;
+      } else {
+        startPage = currentUsers - 1;
+        endPage = currentUsers + 1;
+      }
+    }
+
+    for (let i = startPage; i <= endPage; i++) {
+      ul.appendChild(createPageButton(i, i, false, currentUsers === i));
+    }
+
+    ul.appendChild(createPageButton('<i class="fa-solid fa-angle-right"></i>', currentUsers + 1, currentUsers === totalPages));
+
+    ul.appendChild(createPageButton('<i class="fa-solid fa-angles-right"></i>', totalPages, currentUsers === totalPages));
+
+    paginationContainer.appendChild(ul);
+  };
+
+  const filterUserss = () => {
+    const query = document.getElementById('searchUsers1').value.toLowerCase();
+
+    filteredUsers = allDataUsers.filter(row => {
+      return query === '' || row.some(column => column.toLowerCase().includes(query));
+    });
+
+    currentUsers = 1;
+    renderUsers(filteredUsers);
+    renderPageUsers(filteredUsers.length);
+  };
+
+  const updateItemsUsers = (value) => {
+    if (value === "all") {
+      itemsPerUsers = filteredUsers.length;
+    } else {
+      itemsPerUsers = parseInt(value, 10);
+    }
+
+    currentUsers = 1;
+    renderUsers(filteredUsers);
+    renderPageUsers(filteredUsers.length);
+  }
+
+  const toggleUserStatus = (userId, isActive) => {
+    $("#customLoader").show();
+    google.script.run.withSuccessHandler(async (res) => {
+      $("#customLoader").hide();
+      createToast(`✅ สถานะผู้ใช้ ${isActive ? 'เปิดใช้งาน' : 'ระงับการใช้งาน'} สำเร็จ`, 1);
+      await showGetDataUsers();
+    }).setUserStatus(userId, isActive);
+  }
+
+  const password_showAdd_hide = () => {
+    var x = document.getElementById("registerData2");
+    var showadd_eye = document.getElementById("showadd_eye");
+    var hideadd_eye = document.getElementById("hideadd_eye");
+    hideadd_eye.classList.remove("d-none");
+    if (x.type === "password") {
+      x.type = "text";
+      showadd_eye.style.display = "none";
+      hideadd_eye.style.display = "block";
+    } else {
+      x.type = "password";
+      showadd_eye.style.display = "block";
+      hideadd_eye.style.display = "none";
+    }
+  }
+
+  document.addEventListener('DOMContentLoaded', (ev) => {
+    let input = document.querySelector('input[id="regictorImg"]');
+    input.addEventListener('change', (ev) => {
+      if (input.files[0].type.indexOf("image/") > -1) {
+        let img = document.getElementById('regictorPreview');
+        img.src = window.URL.createObjectURL(input.files[0]);
+      }
+    });
+  });
+
+  const submitRegisterForm = () => {
+    event.preventDefault();
+    $("#customLoader").show();
+
+    const obj = {
+      datakey: document.getElementById('registerDataID').value,
+      data1: document.getElementById('registerData1').value,
+      data2: document.getElementById('registerData2').value,
+      data3: document.getElementById('registerData3').value,
+      data4: document.getElementById('registerData4').value,
+      data5: document.getElementById('registerData5').value,
+      data6: document.getElementById('registerData6').value,
+      check: document.getElementById('regictorImg').value
+    };
+
+    if (obj.check === "") {
+      obj.profile = $("#regictorPreview").attr("src");
+    } else {
+      const imgElement = document.getElementById("regictorPreview");
+      const canvas = document.createElement("canvas");
+      const context = canvas.getContext("2d");
+      canvas.width = imgElement.naturalWidth;
+      canvas.height = imgElement.naturalHeight;
+      context.drawImage(imgElement, 0, 0, imgElement.naturalWidth, imgElement.naturalHeight);
+      obj.imageDataUrl = canvas.toDataURL("image/png");
+      obj.filetype = "image/png";
+      obj.filename = obj.data1;
+    }
+
+    if (!obj.data1 || !obj.data3 || !obj.data4 || !obj.data5 || !obj.data6) {
+      createToast("⚠️ กรุณากรอกข้อมูลให้ครบถ้วน", 3);
+      $("#customLoader").hide();
+      return;
+    }
+
+    if (!obj.datakey) {
+      const isDuplicate = allDataUsers.filter(row => row[1].trim() === obj.data1.trim());
+
+      if (isDuplicate.length > 0) {
+        createToast("⚠️ มีผู้ใช้งานที่ใช้ Username นี้แล้ว", 3);
+        $("#customLoader").hide();
+        return;
+      }
+      google.script.run.withSuccessHandler(async (res) => {
+        closeRegistor();
+        $("#customLoader").hide();
+        await showGetDataUsers();
+        createToast("🧑 เพิ่มผู้ใช้งานสำเร็จ", 1);
+      }).saveUser(obj);
+    } else {
+      google.script.run.withSuccessHandler(async (res) => {
+        closeRegistor();
+        $("#customLoader").hide();
+        await showGetDataUsers();
+        createToast("🧑 แก้ไขผู้ใช้งานสำเร็จ", 1);
+      }).editUser(obj);
+    }
+  };
+
+  const editData = (userId) => {
+    const rowIndex = allDataUsers.find(row => row[0] === userId);
+    if (rowIndex) {
+      $('#registerUsersModal').modal('show');
+      $('#registerDataID').val(rowIndex[0]);
+      $('#registerData1').val(rowIndex[1]);
+      $('#registerData2').val(rowIndex[2]);
+      $('#registerData3').val(rowIndex[3]);
+      $('#registerData4').val(rowIndex[4]);
+      $('#registerData5').val(rowIndex[5]);
+      $('#registerData6').val(rowIndex[6]);
+      $('#regictorPreview').attr('src', rowIndex[7])
+    }
+  };
+
+  const delDataUser = (userId) => {
+    const record = allDataUsers.find(row => row[0] === userId);
+    if (record) {
+      $('#confirmBtnDel').off('click').on('click', function () {
+        $("#customLoader").show();
+        $('#DelDataModal').modal('hide');
+        google.script.run.withSuccessHandler(async (res) => {
+          allDataUsers = allDataUsers.filter(row => row[0] !== userId);
+          await showGetDataUsers();
+          $("#customLoader").hide();
+          createToast("⛔ ลบข้อมูลผู้ใช้งานสำเร็จ", 0);
+        }).delDataUsers(userId);
+      });
+      $('#xDelconfirmData').off('click').on('click', function () {
+        $('#DelDataModal').modal('hide');
+      });
+      $('#DelDataModal').modal('show');
+    }
+  };
+
+  const closeRegistor = () => {
+    $('#addRegicter')[0].reset();
+    document.getElementById('regictorPreview').src = "https://img2.pic.in.th/pic/vsvds.png";
+    $('#registerUsersModal').modal('hide');
+  }
+
+  const reviewdivprofile = () => {
+    var divcontainer = document.getElementById('reviewdivprofile');
+    divcontainer.innerHTML = "";
+    var row = document.createElement('div');
+    row.className = "row row-cols-6";
+    for (let i = 1; i <= 50; i++) {
+      var image = "https://cdn.jsdelivr.net/gh/EPICCODING17/image/user-" + i + ".png";
+      var col = document.createElement('div');
+      col.className = "col p-2";
+      var img = document.createElement('img');
+      img.className = "rounded-circle w-100 imageuser";
+      img.src = image;
+      img.style.cursor = "pointer";
+      img.addEventListener('click', () => {
+        let imgPreview = document.getElementById('regictorPreview');
+        imgPreview.src = "https://cdn.jsdelivr.net/gh/EPICCODING17/image/user-" + i + ".png";
+      });
+      col.appendChild(img);
+      row.appendChild(col);
+    }
+    divcontainer.appendChild(row);
+  }
+
+  const recordUser = (codeID) => {
+    $('#recordUsersModal').modal('show');
+
+    const userLogs = allDataLogUsers.filter(row => row[0] === codeID);
+
+    const tableBody = document.getElementById('tablerecordUsers');
+    tableBody.innerHTML = '';
+
+    if (userLogs.length === 0) {
+      tableBody.innerHTML = `
+      <tr>
+        <td colspan="4" class="text-center text-danger">
+          ไม่พบประวัติการเข้าใช้งาน 😓
+        </td>
+      </tr>
+    `;
+      return;
+    }
+
+    userLogs.forEach((rowIndex, index) => {
+      let statusClass = '';
+      switch (rowIndex[5]) {
+        case 'เข้าสู่ระบบ':
+          statusClass = 'status success';
+          statusIcon = '<i class="fa-solid fa-circle-chevron-right"></i>';
+          break;
+        case 'ออกจากระบบ':
+          statusClass = 'status error';
+          statusIcon = '<i class="fa-solid fa-circle-chevron-left"></i>';
+          break;
+        default:
+          statusClass = '';
+          statusIcon = '';
+      }
+      tableBody.innerHTML += `
+      <tr>
+        <td class="text-center"><span style="font-size: 14px;">${index + 1}</span></td>
+        <td><span style="font-size: 14px;">${rowIndex[4]}</span></td>
+        <td class="text-center"><span style="font-size: 14px;">${rowIndex[2]}</span></td>
+        <td class="text-center"><span class="${statusClass}" style="font-size: 14px;">${statusIcon} ${rowIndex[5]}</span></td>
+      </tr>
+    `;
+    });
+  };
+
+  const getSearchUsers = (codeID) => {
+    const user = allDataUsers.find(row => row[0] === codeID);
+    if (!user) return {};
+    return {
+      uid: user[0],
+      email: user[1],
+      fullname: user[3],
+      agency: user[4],
+      department: user[5],
+      role: user[6],
+      image: user[7],
+      sig: user[8]
+    };
+  };
+</script>

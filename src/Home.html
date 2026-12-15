@@ -1,0 +1,728 @@
+<!-- [ใหม่] หน้าหลัก: สรุป 3 คลังวัสดุ -->
+<style>
+  .home-mods { display: grid; grid-template-columns: repeat(auto-fit, minmax(220px, 1fr)); gap: 12px; }
+  .home-mod { border-top: 4px solid var(--c); border-radius: 14px; padding: 14px; display: flex; flex-direction: column; gap: 8px; cursor: default; }
+  .home-mod .n { font-size: 26px; font-weight: 600; color: var(--c); line-height: 1.1; }
+  .home-mod .kv { display: grid; grid-template-columns: 1fr auto; gap: 2px 10px; font-size: 13px; }
+  .home-mod .kv span:nth-child(even) { font-weight: 500; text-align: right; }
+  .home-chip { border: 1px solid var(--bs-border-color); background: transparent; border-radius: 999px; padding: 2px 12px; font-size: 13px; margin: 0 4px 6px 0; }
+  .home-chip.active { background: var(--bs-blue); color: #fff; border-color: var(--bs-blue); }
+  .mod-tag { display: inline-flex; align-items: center; gap: 5px; font-size: 12px; border-radius: 999px; padding: 1px 9px; background: var(--bs-tertiary-bg); }
+  .mod-dot { display: inline-block; width: 8px; height: 8px; border-radius: 50%; }
+  .home-count { display: inline-block; min-width: 26px; padding: 0 8px; border-radius: 10px; background: var(--bs-purple); color: #fff; font-size: 12px; line-height: 1.7; text-align: center; }
+  .home-order-table td, .home-order-table th { vertical-align: middle; font-size: 14px; }
+  .home-order-table tbody tr:hover { background: var(--bs-tertiary-bg); }
+  .home-filterbar .filter-button { width: auto; margin: 0; flex: 0 0 auto; display: inline-flex; align-items: center; gap: 8px; padding-right: 12px; }
+  #homeOrderRow .home-filterbar button.filter-button { width: auto !important; white-space: nowrap; padding: 8px 12px !important; }
+  #homeOrderRow .home-filterbar button.filter-button .badge { position: static !important; transform: none !important; margin: 0 !important; float: none !important;
+    top: auto !important; right: auto !important; height: auto !important; line-height: 1.6 !important; min-width: 28px; padding: 0 8px; }
+  .home-filterbar .order-profile-section { border: 0 !important; padding: 0 !important; }
+</style>
+<div class="mt-2">
+  <div class="d-flex justify-content-between align-items-end flex-wrap gap-2 mb-2">
+    <div><div class="text-muted" style="font-size:13px">สวัสดี</div><h5 class="fw-bold mb-0" id="homeHello"></h5></div>
+    <div class="text-muted" style="font-size:13px" id="homeToday"></div>
+  </div>
+  <div class="home-mods" id="homeSummary"></div>
+</div>
+
+<div class="row g-3 mt-2 mb-2" id="homeOrderRow">
+  <div class="col-12">
+      <div class="card border-0 shadow-sm order-member-card">
+          <div class="card-body rounded-4 d-flex flex-wrap align-items-center gap-2 home-filterbar">
+            <div class="order-profile-section me-3 mb-0">
+              <img id="picadmin3" src="" alt="Profile" class="order-profile-img">
+              <div class="order-profile-info">
+                <div class="order-profile-name" id="user-show2"></div>
+                <div class="order-profile-email" id="user-username1"></div>
+                <div class="order-profile-email" id="user-show0" style="display:none"></div>
+                <div class="order-profile-email" id="user-show5" style="display:none"></div>
+              </div>
+            </div>
+            <button style="width:auto;margin:0;display:inline-flex;align-items:center;gap:8px;padding:8px 12px;white-space:nowrap" class="filter-button active" onclick="changeOrderMaterialPage('ทั้งหมด')">📦 ทั้งหมด <span class="home-count" id="countingOrderMaterialA">0</span></button>
+            <button style="width:auto;margin:0;display:inline-flex;align-items:center;gap:8px;padding:8px 12px;white-space:nowrap" class="filter-button" onclick="changeOrderMaterialPage('รอดำเนินการ')">⏰ รอดำเนินการ <span class="home-count" id="countingOrderMaterialB">0</span></button>
+            <button style="width:auto;margin:0;display:inline-flex;align-items:center;gap:8px;padding:8px 12px;white-space:nowrap" class="filter-button" onclick="changeOrderMaterialPage('สำเร็จ')">✅ การเบิกสำเร็จ <span class="home-count" id="countingOrderMaterialC">0</span></button>
+            <button style="width:auto;margin:0;display:inline-flex;align-items:center;gap:8px;padding:8px 12px;white-space:nowrap" class="filter-button" onclick="changeOrderMaterialPage('ยกเลิก')">❌ ยกเลิกการเบิก <span class="home-count" id="countingOrderMaterialD">0</span></button>
+          </div>
+      </div>
+  </div>
+
+  <div class="col-12">
+      <div class="card border-0 shadow-sm order-order-card">
+          <div class="card-header bg-white">
+              <div class="row g-3">
+                  <div class="col-12 col-md-6 mb-2 mb-md-0">🖥️ รายการเบิกวัสดุ <span class="text-muted" style="font-size:12px">(กดรายละเอียดเพื่อดูว่าเบิกอะไรบ้าง)</span></div>
+                  <div class="col-12 col-md-6 d-flex flex-wrap justify-content-md-end">
+                  <select class="form-control float-sm-end me-2 mb-2 mb-md-0" style="width: auto;" onchange="updateUseMaterial(this.value)">
+                    <option value="5">✅ 5</option>
+                    <option value="10" selected>✅ 10</option>
+                    <option value="20">✅ 20</option>
+                    <option value="50">✅ 50</option>
+                    <option value="100">✅ 100</option>
+                    <option value="all">✅ ทั้งหมด</option>
+                  </select>
+                    <div class="input-group me-2 mb-2 mb-md-0" style="width: auto;">
+                      <input type="search" class="form-control" id="searchUseMaterial" placeholder="🔍ค้นหาข้อมูล..." oninput="filterUseMaterial()">
+                      <button class="btn upload-button" type="button">
+                        <i class="fa-solid fa-magnifying-glass"></i>
+                      </button>
+                    </div>
+                  </div>
+              </div>
+          </div>
+          <div class="card-body rounded-4">
+          <div id="homeModChips"></div>
+          <div id="tableOrderMaterial"></div>
+          <div class="row mt-1">
+            <div class="col-12 col-md-6 mb-2 mb-md-0 align-items-center" id="paginationOrderMaterialInfo"></div>
+            <div class="col-12 col-md-6 d-flex justify-content-md-end align-items-center">
+              <div id="paginationOrderMaterial"></div>
+            </div>
+          </div>
+
+          </div>
+      </div>
+  </div>
+</div>
+
+<script>
+let allOrderMaterial = [];   // ใบเบิกของคลังที่กำลังเปิด (ใช้ในหน้าอนุมัติ/รายงาน)
+let rawOrderMaterial = [];   // [ใหม่] ใบเบิกทุกคลัง (คอลัมน์ [19] = คลัง)
+let homeModFilter = 'all';   // [ใหม่] ตัวกรองคลังบนหน้าหลัก
+const HOME_MOD_LABEL = { office: 'วัสดุสำนักงาน', medsci: 'วัสดุวิทย์ฯ การแพทย์', nondrug: 'เวชภัณฑ์ที่ไม่ใช่ยา' };
+const HOME_MOD_COLOR = { office: 'var(--bs-blue)', medsci: '#0e9384', nondrug: '#c4320a' };
+const orderModule = (r) => (r && r[19]) || 'office';
+const homeIsAdminView = () => { const lv = (localStorage.getItem('level') || '').toLowerCase(); return lv && lv !== 'user' && lv !== 'student'; };
+/** ใบเบิกที่แสดงบนหน้าหลัก: ทุกคลัง (ผู้ดูแล) หรือของตนเอง + ตัวกรองคลัง */
+const homeOrderSource = () => {
+  const uid = localStorage.getItem('uiduser');
+  return rawOrderMaterial
+    .filter(r => homeIsAdminView() || r[3] === uid)
+    .filter(r => homeModFilter === 'all' || orderModule(r) === homeModFilter);
+};
+const renderHomeModChips = () => {
+  const el = document.getElementById('homeModChips');
+  if (!el) return;
+  el.innerHTML = [['all', 'ทุกคลัง']].concat(Object.entries(HOME_MOD_LABEL)).map(([k, t]) =>
+    `<button class="home-chip ${homeModFilter === k ? 'active' : ''}" onclick="homeModFilter='${k}';changeOrderMaterialPage(currentFilterOrderMaterial || 'ทั้งหมด');renderHomeModChips()">${t}</button>`).join('');
+};
+/** [ใหม่] กรองใบเบิกตามคลังที่เปิด แล้ววาดทุกหน้าที่ใช้ใบเบิก */
+const applyOrderFilter = () => {
+  allOrderMaterial = rawOrderMaterial.filter(r => orderModule(r) === currentModule);
+  filteredOrderMaterial = homeOrderSource();
+  renderHomeModChips();
+  renderOrderMaterial(filteredOrderMaterial);
+  updateCountsOrderMaterial(allOrderMaterial);
+  renderDashboardCharts(allOrderMaterial);
+  renderMaterialApp(allOrderMaterial);
+  filteredMaterialApp = allOrderMaterial;
+  updateCountsMaterialApp(allOrderMaterial);
+  renderHomeSummary();
+};
+/** [ใหม่] สลับไปคลังของใบเบิกนั้นก่อน แล้วค่อยแก้ไข/ยกเลิก */
+const orderAction = (action, orderID) => {
+  const o = rawOrderMaterial.find(r => r[0] === orderID);
+  if (!o) return;
+  if (orderModule(o) !== currentModule) {
+    currentModule = orderModule(o);
+    localStorage.setItem('currentModule', currentModule);
+    applyModuleFilter();
+  }
+  if (action === 'edit') editOrder(orderID); else cancelOrder(orderID);
+};
+
+/** [ใหม่] การ์ดสรุปบนหน้าหลัก */
+const renderHomeSummary = () => {
+  const el = document.getElementById('homeSummary');
+  if (!el) return;
+  const level = localStorage.getItem('level') || '';
+  const uid = localStorage.getItem('uiduser');
+  const admin = homeIsAdminView();
+  const hello = document.getElementById('homeHello');
+  if (hello) hello.innerText = (localStorage.getItem('fullname') || '') + (level ? ' · ' + level : '');
+  const today = document.getElementById('homeToday');
+  if (today) today.innerText = new Date().toLocaleDateString('th-TH', { dateStyle: 'long' });
+  const isStudent = level === 'Student';
+  const now = new Date(); const mm = String(now.getMonth() + 1).padStart(2, '0'); const yyyy = String(now.getFullYear());
+  let html = '';
+  if (!isStudent) {
+    Object.keys(HOME_MOD_LABEL).forEach(k => {
+      const orders = rawOrderMaterial.filter(r => orderModule(r) === k && (admin || r[3] === uid));
+      const pending = orders.filter(r => r[2] === 'รอดำเนินการ').length;
+      const month = orders.filter(r => (r[1] || '').slice(3) === mm + '/' + yyyy).length;
+      const low = (typeof rawDataMaterial !== 'undefined' ? rawDataMaterial : []).filter(r => (r[14] || 'office') === k && r[6] !== '' && parseFloat(r[3]) < parseFloat(r[6])).length;
+      html += `<div class="card border-0 shadow-sm home-mod" style="--c:${HOME_MOD_COLOR[k]}">
+        <div class="fw-bold">${HOME_MOD_LABEL[k]}</div>
+        <div class="d-flex justify-content-between align-items-end gap-2">
+          <div><div class="n">${pending}</div><div class="text-muted" style="font-size:12px">${admin ? 'ใบเบิกรออนุมัติ' : 'ใบเบิกของฉันที่รออนุมัติ'}</div></div>
+          <button class="btn btn-sm" style="background:${HOME_MOD_COLOR[k]};color:#fff" onclick="openModule('${k}',2)">+ เบิกวัสดุ</button>
+        </div>
+        <div class="kv"><span>เบิกเดือนนี้</span><span>${month} ใบ</span>${admin ? `<span>ต่ำกว่าเกณฑ์ขั้นต่ำ</span><span>${low} รายการ</span>` : ''}</div>
+      </div>`;
+    });
+  }
+  if (isStudent) html = `<div class="card border-0 shadow-sm p-3 text-muted" style="grid-column:1/-1">
+    <i class="ri-information-line"></i> บัญชีนักศึกษายังไม่มีเมนูที่ใช้งานได้ (นักศึกษาไม่สามารถเบิกวัสดุได้) — หากต้องการสิทธิ์เพิ่ม โปรดติดต่อผู้ดูแลระบบ</div>`;
+  el.innerHTML = html;
+  const orderRow = document.getElementById('homeOrderRow');
+  if (orderRow) orderRow.style.display = isStudent ? 'none' : '';
+};
+
+let previousOrderMaterial = [];
+
+const showGetOrderMaterial = () => {
+  return new Promise((resolve, reject) => {
+    google.script.run
+      .withSuccessHandler((data) => {
+        const changed = dataHasChanged(data, previousOrderMaterial);
+        if (changed) {
+          const updatedIDs = getUpdatedItems(data, previousOrderMaterial);
+
+          updatedIDs.forEach(id => {
+            createToast(`📦 รายการ ${id} มีการอัปเดต`, 2);
+          });
+
+          rawOrderMaterial = data;
+          previousOrderMaterial = JSON.parse(JSON.stringify(data));
+          currentFilterOrderMaterial = null;
+          applyOrderFilter();
+        }
+        resolve();
+      })
+      .withFailureHandler((err) => {
+        console.error("โหลดข้อมูลหมวดหมู่ล้มเหลว:", err);
+        reject(err);
+      })
+      .getDataMaterialOrder();
+  });
+};
+
+let allDataLogMaterialOrder = [];
+
+const showGetDataLogMaterialOrder = () => {
+  return new Promise((resolve, reject) => {
+    google.script.run
+      .withSuccessHandler(data => {
+        allDataLogMaterialOrder = data;
+        resolve();
+      })
+      .withFailureHandler(err => {
+        console.error("โหลด LogUsers ล้มเหลว:", err);
+        reject(err);
+      })
+      .getDataLogMaterialOrder();
+  });
+};
+
+function getUpdatedItems(newData, oldData) {
+  const updatedItems = [];
+
+  const oldDataMap = new Map();
+  oldData.forEach(item => oldDataMap.set(item[0], item));
+
+  newData.forEach(item => {
+    const oldItem = oldDataMap.get(item[0]);
+    if (!oldItem) return;
+
+    if (JSON.stringify(item) !== JSON.stringify(oldItem)) {
+      updatedItems.push(item[0]);
+    }
+  });
+
+  return updatedItems;
+}
+
+const startOrderMaterialTime = (interval = 10000) => {
+  setInterval(() => {
+    showGetOrderMaterial();
+  }, interval);
+};
+
+
+let filteredOrderMaterial = [];
+let currentOrderMaterial = 1;
+let itemsPerOrderMaterial = 10;
+let currentFilterOrderMaterial = null;
+
+const renderOrderMaterial = (data) => {
+  const orderContainer = document.getElementById('tableOrderMaterial');
+  orderContainer.innerHTML = '';
+
+  const userUID = localStorage.getItem('uiduser');
+  const viewData = homeIsAdminView() ? data : data.filter(row => row[3] === userUID);
+  const startIndex = (currentOrderMaterial - 1) * itemsPerOrderMaterial;
+  const endIndex = startIndex + itemsPerOrderMaterial;
+  
+  console.log('Pagination Debug:', {
+  currentOrderMaterial,
+  itemsPerOrderMaterial,
+  startIndex,
+  endIndex,
+  totalRows: viewData.length
+});
+
+  const items = viewData.slice(startIndex, endIndex);
+  const startRow = startIndex + 1;
+  const endRow = startIndex + items.length;
+  const totalRows = viewData.length;
+ 
+  document.getElementById('paginationOrderMaterialInfo').innerText = `แสดง ${startRow} ถึง ${endRow} จาก ${totalRows} แถว`;
+
+  if (items.length === 0) {
+    orderContainer.innerHTML = `
+      <div class="text-center text-danger fw-bold py-4">
+        ❌ ไม่พบข้อมูลการเบิก
+      </div>
+    `;
+    return;
+  }
+
+  // [ใหม่] แสดงเป็นตาราง อ่านง่าย: เลขที่/วันที่ | ผู้เบิก | รายการที่เบิก | มูลค่า | สถานะ | จัดการ
+  const BX = 'padding:2px 8px;font-size:12px;line-height:1.5;white-space:nowrap;';
+  const pill = (st) => st === 'สำเร็จ' ? '<span class="status success" style="font-size:12px"><i class="fa-solid fa-check"></i> สำเร็จ</span>'
+    : st === 'ยกเลิก' ? '<span class="status error" style="font-size:12px"><i class="fa-solid fa-xmark"></i> ยกเลิก</span>'
+    : '<span class="status warning" style="font-size:12px"><i class="fa-regular fa-clock"></i> รอดำเนินการ</span>';
+  const stepText = (o) => {
+    if (o[2] !== 'รอดำเนินการ') return '';
+    if (o[6] && (!o[9] || o[9] === 'รอดำเนินการ')) return 'รอเจ้าหน้าที่คลัง';
+    if (o[10] && (!o[13] || o[13] === 'รอดำเนินการ')) return 'รอหัวหน้าคลัง';
+    return '';
+  };
+  let rowsHtml = '';
+  items.forEach(order => {
+    const userInfo = getSearchUsers(order[3]);
+    let details = [];
+    try { details = JSON.parse(order[5] || '[]'); } catch (e) { }
+    const first = details[0] ? `${details[0].materialName} <span class="text-muted">×${details[0].materialQty} ${details[0].materialUnit || ''}</span>` : '-';
+    const more = details.length > 1 ? ` <span class="text-muted">และอีก ${details.length - 1} รายการ</span>` : '';
+    const total = parseFloat(order[14]) || 0;
+    const mod = orderModule(order);
+    let btns = `<button class="btn btn-sm save-button" style="${BX}" onclick="viewOrderDetails('${order[0]}')" title="ดูว่าเบิกอะไรบ้าง"><i class="fa-solid fa-list"></i> รายละเอียด</button>
+      <button class="btn btn-sm btn-outline-secondary" style="${BX}" onclick="searchOrder('${order[0]}')" title="ติดตามสถานะ"><i class="fa-solid fa-route"></i></button>`;
+    if (order[2] !== 'รอดำเนินการ') btns += ` <button class="btn btn-sm upload-button" style="${BX}" onclick="downloadOrder('${order[0]}')" title="ดาวน์โหลดใบเบิก PDF"><i class="fas fa-download"></i></button>`;
+    if (order[2] === 'รอดำเนินการ') btns += ` <button class="btn btn-sm warning-button" style="${BX}" onclick="orderAction('edit','${order[0]}')" title="แก้ไข"><i class="fa-solid fa-pen"></i></button>`;
+    if (order[2] !== 'ยกเลิก') btns += ` <button class="btn btn-sm close-button" style="${BX}" onclick="orderAction('cancel','${order[0]}')" title="ยกเลิก"><i class="fa-solid fa-xmark"></i></button>`;
+    rowsHtml += `<tr>
+      <td style="white-space:nowrap"><b>${order[0]}</b><div class="text-muted" style="font-size:12px">${order[1]}</div>
+        <span class="mod-tag mt-1"><span class="mod-dot" style="background:${HOME_MOD_COLOR[mod]}"></span>${HOME_MOD_LABEL[mod]}</span></td>
+      <td style="min-width:170px">${order[4] || '-'}<div class="text-muted" style="font-size:12px">${userInfo.agency || ''}</div></td>
+      <td style="min-width:200px;font-size:14px">${first}${more}</td>
+      <td class="text-end" style="white-space:nowrap;font-variant-numeric:tabular-nums">${total.toLocaleString('th-TH', { minimumFractionDigits: 2, maximumFractionDigits: 2 })}</td>
+      <td style="white-space:nowrap">${pill(order[2])}<div class="text-muted" style="font-size:12px">${stepText(order)}</div></td>
+      <td class="text-end" style="white-space:nowrap">${btns}</td>
+    </tr>`;
+  });
+  orderContainer.innerHTML = `<div class="custom-table-responsive"><table class="table table-sm align-middle home-order-table">
+    <thead><tr><th>เลขที่ / วันที่</th><th>ผู้เบิก</th><th>รายการที่เบิก</th><th class="text-end">มูลค่า (บาท)</th><th>สถานะ</th><th class="text-end">จัดการ</th></tr></thead>
+    <tbody>${rowsHtml}</tbody></table></div>`;
+
+   renderPageOrderMaterial(viewData);
+};
+
+const renderPageOrderMaterial = (data) => {
+  const totalPages = Math.ceil(data.length / itemsPerOrderMaterial);
+  const paginationContainer = document.getElementById('paginationOrderMaterial');
+  paginationContainer.innerHTML = '';
+
+  const ul = document.createElement('ul');
+  ul.className = "custom-pagination";
+
+  const createPageButton = (htmlContent, page, isDisabled = false, isActive = false) => {
+    const li = document.createElement('li');
+    if (isDisabled) li.classList.add('disabled');
+    if (isActive) li.classList.add('active');
+
+    const button = document.createElement('button');
+    button.innerHTML = htmlContent;
+    button.addEventListener('click', () => {
+      if (!isDisabled) {
+        currentOrderMaterial = page;
+        renderOrderMaterial(data);
+      }
+    });
+    li.appendChild(button);
+    return li;
+  };
+
+  ul.appendChild(createPageButton('<i class="fa-solid fa-angles-left"></i>', 1, currentOrderMaterial === 1));
+
+  ul.appendChild(createPageButton('<i class="fa-solid fa-angle-left"></i>', currentOrderMaterial - 1, currentOrderMaterial === 1));
+
+  let startPage, endPage;
+  if (totalPages <= 3) {
+    startPage = 1;
+    endPage = totalPages;
+  } else {
+    if (currentOrderMaterial <= 2) {
+      startPage = 1;
+      endPage = 3;
+    } else if (currentOrderMaterial + 1 >= totalPages) {
+      startPage = totalPages - 2;
+      endPage = totalPages;
+    } else {
+      startPage = currentOrderMaterial - 1;
+      endPage = currentOrderMaterial + 1;
+    }
+  }
+
+  for (let i = startPage; i <= endPage; i++) {
+    ul.appendChild(createPageButton(i, i, false, currentOrderMaterial === i));
+  }
+
+  ul.appendChild(createPageButton('<i class="fa-solid fa-angle-right"></i>', currentOrderMaterial + 1, currentOrderMaterial === totalPages));
+
+  ul.appendChild(createPageButton('<i class="fa-solid fa-angles-right"></i>', totalPages, currentOrderMaterial === totalPages));
+
+  paginationContainer.appendChild(ul);
+};
+
+const filterUseMaterial = () => {
+  const query = document.getElementById('searchUseMaterial').value.trim().toLowerCase();
+  const base = homeOrderSource();
+
+  const filterByStatus = currentFilterOrderMaterial && currentFilterOrderMaterial !== 'ทั้งหมด'
+  ? base.filter(row => row[2] === currentFilterOrderMaterial)
+  : base;
+
+  filteredOrderMaterial = filterByStatus.filter(row => row.some(col => String(col).toLowerCase().includes(query)));
+
+  currentOrderMaterial = 1;
+  renderOrderMaterial(filteredOrderMaterial);
+  };
+
+const changeOrderMaterialPage = (type) => {
+  currentFilterOrderMaterial = type;
+
+  const base = homeOrderSource();
+
+  filteredOrderMaterial = (type === "ทั้งหมด") ? base : base.filter(row => row[2] === type);
+
+  currentOrderMaterial = 1;
+  renderOrderMaterial(filteredOrderMaterial);
+};
+
+
+const updateUseMaterial = (value) => {
+  const viewData = homeOrderSource();
+
+  if (value === "all") {
+    itemsPerOrderMaterial = viewData.length;
+  } else {
+    itemsPerOrderMaterial = parseInt(value, 10);
+  }
+
+  currentOrderMaterial = 1;
+  renderOrderMaterial(viewData);
+};
+
+const updateItemsMaterialApp = (value) => updateUseMaterial(value);
+
+const updateCountsOrderMaterial = (data) => {
+  // [ใหม่] นับจากใบเบิกทุกคลังตามตัวกรองบนหน้าหลัก
+  const viewData = homeOrderSource();
+
+  const countingOrderMaterialA = viewData.length;
+  const countingOrderMaterialB = viewData.filter(row => row[2] === "รอดำเนินการ").length;
+  const countingOrderMaterialC = viewData.filter(row => row[2] === "สำเร็จ").length;
+  const countingOrderMaterialD = viewData.filter(row => row[2] === "ยกเลิก").length;
+
+  document.getElementById('countingOrderMaterialA').innerText = countingOrderMaterialA;
+  document.getElementById('countingOrderMaterialB').innerText = countingOrderMaterialB;
+  document.getElementById('countingOrderMaterialC').innerText = countingOrderMaterialC;
+  document.getElementById('countingOrderMaterialD').innerText = countingOrderMaterialD;
+
+};
+
+const viewOrderDetails = (codeID) => {
+  const order = rawOrderMaterial.find(row => row[0] === codeID);
+  if (!order || !order[5]) return;
+
+  const details = JSON.parse(order[5]);
+  const container = document.getElementById('viewOrderMaterialContainer');
+
+  container.innerHTML = '';
+
+  details.forEach(item => {
+    const html = `
+      <div class="row mb-2 border-bottom pb-3">
+        <div class="col-md-6 text-center">
+          <img src="${getSearchMaterial(item.materialID)?.picture || ''}" alt="รูปภาพวัสดุ" class="product-image rounded" style="max-width: 60%; object-fit: cover;">
+          <div>
+            <svg class="barcode-svg" id="showbarcode-${item.materialID}" style="height: 25px;"></svg>
+          </div>
+        </div>
+        <div class="col-md-6">
+          <h5 class="fw-bold mt-2" style="color: var(--bs-green);">${item.materialName}</h5>
+          <p class="mb-1 text-muted" style="font-size: 14px;">ประเภท: ${item.materialType}</p>
+          <p class="mb-1 text-muted" style="font-size: 14px;">รายละเอียด: ${item.materialDescription}</p>
+          <p class="mb-1 text-muted" style="font-size: 14px;">จำนวน: ${item.materialQty} ${item.materialUnit}</p>
+          <p class="mb-1 text-muted" style="font-size: 14px;">ราคา/หน่วย: ${item.materialPrice}</p>
+          <p class="mb-1 text-muted" style="font-size: 14px;">หมดอายุ: ${item.materialExpire}</p>
+        </div>
+      </div>
+    `;
+    container.innerHTML += html;
+
+    setTimeout(() => {
+      JsBarcode(`#showbarcode-${item.materialID}`, item.materialID, {
+        format: "CODE128",
+        displayValue: false,
+        height: 25
+      });
+    }, 10);
+  });
+
+  $('#detailMaterialModal').modal('show');
+};
+
+const searchOrder = (orderID) => {
+  const order = rawOrderMaterial.find(row => row[0] === orderID);
+  if (!order) {
+    console.error("ไม่พบคำสั่งเบิก:", orderID);
+    return;
+  }
+
+  const approver1 = getSearchUsers(order[6]);
+  const approver2 = getSearchUsers(order[10]);
+
+  const approver1Date = order[8] || "-";
+  const approver2Date = order[12] || "-";
+  const approver1Status = order[9] || "รอดำเนินการ";
+  const approver2Status = order[13] || "รอดำเนินการ";
+
+  const trackingHTML = `
+    <div class="tracking-card">
+      <div class="tracking-header">
+        <h5 class="mb-0">
+          <i class="fas fa-clipboard-list me-2"></i> ติดตามสถานะการเบิกจ่ายวัสดุอุปกรณ์
+        </h5>
+        <p class="mb-0 small">รหัสการเบิก: ${orderID}</p>
+      </div>
+
+      <div class="tracking-body bg-white" id="trackingBody">
+        ${renderTrackingStep("คำขอถูกสร้าง", order[1], "fas fa-file-alt", "completed")}
+
+        ${approver1?.uid ? renderTrackingStep(
+          `เจ้าที่คลัง ${approver1.fullname}${order[16] ? ` <small class="text-warning">(ดำเนินการแทนโดย ${order[16]})</small>` : ''}`,
+          approver1Date,
+          "fas fa-user-check",
+          getStepStatusClass(approver1Status),
+          approver1.image,
+          approver1Status
+        ) : ''}
+
+        ${approver2?.uid ? renderTrackingStep(
+          `หัวหน้าคลัง ${approver2.fullname}${order[18] ? ` <small class="text-warning">(ดำเนินการแทนโดย ${order[18]})</small>` : ''}`,
+          approver2Date,
+          "fas fa-user-tie",
+          getStepStatusClass(approver2Status),
+          approver2.image,
+          approver2Status
+        ) : ''}
+
+        ${renderTrackingStep("สถานะล่าสุด: " + order[2], order[1], "fas fa-clipboard-check", order[2] === "ยกเลิก" ? "" : "active")}
+      </div>
+
+      <div class="card-footer bg-white p-3 border-top">
+        <div class="d-flex justify-content-center">
+          <button class="btn btn-sm close-button w-50" data-bs-dismiss="modal" aria-label="Close"><i class="fa-solid fa-xmark"></i> ปิดหน้าต่าง</button>    
+        </div>
+      </div>
+    </div>
+  `;
+
+  document.getElementById("trackingContainer").innerHTML = trackingHTML;
+  $('#trackingStatusModal').modal('show');
+};
+
+const getStepStatusClass = (status) => {
+  if (status === "อนุมัติ") return "completed";
+  if (status === "ยกเลิก") return "cancelled";
+  return "active";
+};
+
+const renderTrackingStep = (title, date, iconClass, statusClass = "", imgURL = "", statusText = "") => {
+  const icon = imgURL
+    ? `<img src="${imgURL}" class="rounded-circle" style="width:30px;height:30px;object-fit:cover;">`
+    : `<i class="${iconClass}"></i>`;
+
+  const fullDate = date || "-";
+  const statusNote = statusText ? ` (${statusText})` : "";
+
+  return `
+    <div class="tracking-item ${statusClass}">
+      <div class="tracking-icon">${icon}</div>
+      <h6 class="tracking-title">${title}</h6>
+      <p class="tracking-date">${fullDate}${statusNote}</p>
+    </div>
+  `;
+};
+
+const toDataURL = url => {
+  return fetch(url)
+    .then(response => response.blob())
+    .then(blob => new Promise((resolve, reject) => {
+      const reader = new FileReader();
+      reader.onloadend = () => resolve(reader.result);
+      reader.onerror = reject;
+      reader.readAsDataURL(blob);
+    }));
+};
+
+// ฟังก์ชันสำหรับดาวน์โหลดใบเบิกวัสดุในรูปแบบ PDF
+const downloadOrder = async (orderID) => {
+  // ค้นหารายการใบเบิกจาก orderID
+  const order = rawOrderMaterial.find(row => row[0] === orderID);
+  if (!order) return;
+
+  // ดึงข้อมูลผู้ใช้งานและผู้อนุมัติ
+  const userInfo = getSearchUsers(order[3]);
+  const approver1Info = getSearchUsers(order[6]);
+  const approver2Info = getSearchUsers(order[10]);
+
+  // เตรียมข้อมูลพื้นฐานของผู้เบิก
+  const orderDate = order[1];
+  const fullName = userInfo.fullname || "-";
+  const empID = userInfo.uid || "-";
+  const agency = userInfo.agency || "-";
+  const department = userInfo.department || "-";
+  const sigURL = userInfo.sig || '';
+  const sig1URL = approver1Info.sig || '';
+  const sig2URL = approver2Info.sig || '';
+  const materials = JSON.parse(order[5]); // แปลง JSON รายการวัสดุ
+
+  // เตรียมลายเซ็นแบบ base64
+  let sigBase64 = '';
+  let sig1Base64 = '';
+  let sig2Base64 = '';
+
+  try {
+    if (sigURL) sigBase64 = await toDataURL(sigURL);
+    if (sig1URL) sig1Base64 = await toDataURL(sig1URL);
+    if (sig2URL) sig2Base64 = await toDataURL(sig2URL);
+  } catch (e) {
+    console.warn("โหลดลายเซ็นไม่ได้:", e);
+  }
+
+  // สร้างกล่อง checkbox สำหรับสถานะอนุมัติ/ไม่อนุมัติ
+  const buildCheckbox = (status) => {
+    return {
+      columns: [
+        { text: `${status === 'สำเร็จ' ? '[X]' : '[ ]'} อนุมัติ`, alignment: 'right' },
+        { text: `${status === 'ยกเลิก' ? '[X]' : '[ ]'} ไม่อนุมัติ`, alignment: 'left' }
+      ],
+      columnGap: 5,
+      margin: [0, -5, 0, 0]
+    };
+  };
+
+  // สร้างกล่องลายเซ็นและข้อมูลผู้อนุมัติแต่ละคน
+  const approverBlock = (sigImg, label, name, date, status, showCheckbox = true, actedBy = '') => {
+    const block = {
+      width: '50%',
+      stack: [
+        ...(sigImg ? [{ image: sigImg, width: 100, alignment: 'center', margin: [0, 0, 0, -15] }] : []),
+        { text: `ลงชื่อ.................................................... ${label}`, alignment: 'center', margin: [0, 2, 0, 0] },
+        { text: `( ${name || '-'} )`, alignment: 'center', margin: [0, 0, 0, 0] },
+        { text: `วันที่ ${date || '-'}`, alignment: 'center', margin: [0, 0, 0, 0] },
+        ...(actedBy ? [{ text: `(ดำเนินการแทนโดย ${actedBy})`, alignment: 'center', fontSize: 12, margin: [0, 0, 0, 0] }] : []),
+        ...(showCheckbox && status !== null ? [buildCheckbox(status)] : [])
+      ]
+    };
+    return block;
+  };
+
+  // ตรวจสอบว่ามีผู้อนุมัติ 1 และ 2 หรือไม่
+  const approver1Exists = !!order[6];
+  const approver2Exists = !!order[10];
+
+  // แสดงลายเซ็นผู้เบิกและผู้อนุมัติ 1 (หรือ 2 ถ้าไม่มีผู้อนุมัติ 1)
+  const approverRow = {
+    columns: [
+      approverBlock(sigBase64, 'ผู้เบิก', fullName, orderDate, null, false),
+      approver1Exists
+        ? approverBlock(sig1Base64, 'เจ้าหน้าที่คลัง', order[7], order[8], order[9], true, order[16] || '')
+        : approver2Exists
+          ? approverBlock(sig2Base64, 'หัวหน้าคลัง', order[11], order[12], order[13], true, order[18] || '')
+          : { width: '50%', text: '' }
+    ],
+    columnGap: 5,
+    margin: [0, 20, 0, 0]
+  };
+
+  // ถ้ามีผู้อนุมัติทั้ง 1 และ 2 ให้แสดงหัวหน้าคลังแยกอีกแถว
+  const approver2OnlyBlock = approver1Exists && approver2Exists ? {
+    columns: [
+      { width: '50%', text: '' },
+      approverBlock(sig2Base64, 'หัวหน้าคลัง', order[11], order[12], order[13], true, order[18] || '')
+    ],
+    columnGap: 5,
+    margin: [0, 5, 0, 0]
+  } : null;
+
+  // เนื้อหาของ PDF
+  const content = [
+    { text: 'ใบเบิกวัสดุ', alignment: 'center', style: 'header' },
+    { text: `เลขที่ใบเบิก: ${orderID}`, alignment: 'right', margin: [0, 10, 0, 0] },
+    { text: 'เรื่อง   ขออนุมัติเบิก' + ({ office: 'วัสดุสำนักงาน', medsci: 'วัสดุวิทยาศาสตร์การแพทย์', nondrug: 'เวชภัณฑ์ที่ไม่ใช่ยา' }[orderModule(order)] || 'วัสดุ'), margin: [0, 10, 0, 0] },
+    { text: 'เรียน   ผู้อำนวยการ', margin: [0, 5, 0, 0] },
+    {
+      text: `ข้าพเจ้า ${fullName} รหัสพนักงาน ${empID} สังกัดหน่วยงาน ${agency} ฝ่าย ${department} `,
+      margin: [40, 10, 0, 0],
+    },
+    { text: 'มีความประสงค์ขอเบิกวัสดุเพื่อใช้ในการปฏิบัติงาน รายการมีดังต่อไปนี้', margin: [0, 0, 0, 10] },
+    {
+      table: {
+        widths: [30, 60, 60, '*', 40, 50, '*'],
+        body: [
+          [
+            { text: 'ลำดับ', style: 'tableHeader', alignment: 'center' },
+            { text: 'รหัสวัสดุ', style: 'tableHeader', alignment: 'center' },
+            { text: 'หมวดหมู่', style: 'tableHeader', alignment: 'center' },
+            { text: 'รายการ', style: 'tableHeader', alignment: 'center' },
+            { text: 'จำนวน', style: 'tableHeader', alignment: 'center' },
+            { text: 'หน่วยนับ', style: 'tableHeader', alignment: 'center' },
+            { text: 'หมายเหตุ', style: 'tableHeader', alignment: 'center' },
+          ],
+          ...materials.map((item, index) => [
+            { text: index + 1, alignment: 'center' },
+            item.materialID || '-',
+            item.materialType || '-',
+            item.materialName || '-',
+            { text: item.materialQty || '-', alignment: 'center' },
+            { text: item.materialUnit || '-', alignment: 'center' },
+            item.materialNote || '-',
+          ])
+        ]
+      },
+      layout: 'lightHorizontalLines',
+      margin: [0, 0, 0, 10]
+    },
+    approverRow,
+    ...(approver2OnlyBlock ? [approver2OnlyBlock] : [])
+  ];
+
+  // สร้างและเปิด PDF ด้วย pdfMake
+  const docDefinition = {
+    content,
+    defaultStyle: {
+      font: 'THSarabunNew',
+      fontSize: 16,
+      lineHeight: 1.2
+    },
+    styles: {
+      header: {
+        fontSize: 24,
+        bold: true,
+        margin: [0, 0, 0, 10]
+      },
+      tableHeader: {
+        bold: true
+      }
+    },
+    pageMargins: [40, 40, 40, 40]
+  };
+
+  pdfMake.createPdf(docDefinition).open();
+};
+</script>

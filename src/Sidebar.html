@@ -1,0 +1,70 @@
+<div class="sidebar position-fixed bg-white border-end shadow">
+  <div class="d-flex align-items-center p-3">
+    <a role="button" class="text-gradient sidebar-logo text-uppercase fw-bold text-decoration-none text-indigo fs-4"
+      id="textSystemEng"></a>
+    <i class="sidebar-toggle ri-arrow-right-circle-fill set-icons-menu ms-auto fs-5 d-none d-md-block"
+      id="onsideManu"></i>
+  </div>
+  <ul class="sidebar-menu p-3 m-0 mb-0">
+    <li class="sidebar-menu-item active-home" id="manuLi1"><a role="button" onclick="changePage(1)"><i
+          class="ri-home-8-line sidebar-menu-item-icon"></i> หน้าหลัก</a></li>
+
+    <!-- วัสดุสำนักงาน (เดิม: จัดการข้อมูลหลัก) -->
+    <li class="sidebar-menu-divider mt-3 mb-1 text-uppercase grp-toggle" data-group="office" title="วัสดุสำนักงาน" role="button" tabindex="0" onclick="toggleSidebarGroup('office')" onkeydown="if(event.key==='Enter')toggleSidebarGroup('office')"><span class="grp-label"><i class="ri-archive-drawer-line grp-ico"></i><span class="grp-label-text"><span class="mod-dot" style="background:var(--bs-blue)"></span> วัสดุสำนักงาน</span></span><i class="ri-arrow-down-s-line grp-chev"></i></li>
+    <li class="sidebar-menu-item active-setting" id="manuLi2" data-group="office"><a role="button" onclick="openModule('office',2)"><i
+          class="ri-box-3-line sidebar-menu-item-icon"></i> เบิกวัสดุ</a></li>
+    <li class="sidebar-menu-item active-setting" id="manuLi3" data-group="office"><a role="button" onclick="openModule('office',3)"><i
+          class="ri-draft-line sidebar-menu-item-icon"></i> อนุมัติการเบิก <span class="badge close-button"
+          id="countingMaterialApp">0</span></a></li>
+    <li class="sidebar-menu-item active-setting" id="manuLi4" data-group="office"><a role="button" onclick="openModule('office',4)"><i
+          class="ri-database-2-line sidebar-menu-item-icon"></i> ข้อมูลการเบิก</a></li>
+    <li class="sidebar-menu-item active-setting" id="manuLi5" data-group="office"><a role="button" onclick="openModule('office',5)"><i
+          class="ri-inbox-archive-line sidebar-menu-item-icon"></i> จัดการคลังวัสดุ</a></li>
+
+    <!-- วัสดุวิทยาศาสตร์การแพทย์ -->
+    <li class="sidebar-menu-divider mt-3 mb-1 text-uppercase grp-toggle" data-group="medsci" title="วัสดุวิทยาศาสตร์การแพทย์" role="button" tabindex="0" onclick="toggleSidebarGroup('medsci')" onkeydown="if(event.key==='Enter')toggleSidebarGroup('medsci')"><span class="grp-label"><i class="ri-flask-line grp-ico"></i><span class="grp-label-text"><span class="mod-dot" style="background:#0e9384"></span> วัสดุวิทยาศาสตร์การแพทย์</span></span><i class="ri-arrow-down-s-line grp-chev"></i></li>
+    <li class="sidebar-menu-item active-setting" id="manuLi20" data-group="medsci"><a role="button" onclick="openModule('medsci',2)"><i
+          class="ri-flask-line sidebar-menu-item-icon"></i> เบิกวัสดุ</a></li>
+    <li class="sidebar-menu-item active-setting" id="manuLi21" data-group="medsci"><a role="button" onclick="openModule('medsci',3)"><i
+          class="ri-draft-line sidebar-menu-item-icon"></i> อนุมัติการเบิก <span class="badge close-button"
+          id="countingMaterialApp20">0</span></a></li>
+    <li class="sidebar-menu-item active-setting" id="manuLi22" data-group="medsci"><a role="button" onclick="openModule('medsci',4)"><i
+          class="ri-database-2-line sidebar-menu-item-icon"></i> ข้อมูลการเบิก</a></li>
+    <li class="sidebar-menu-item active-setting" id="manuLi23" data-group="medsci"><a role="button" onclick="openModule('medsci',5)"><i
+          class="ri-inbox-archive-line sidebar-menu-item-icon"></i> จัดการคลังวัสดุ</a></li>
+
+    <!-- เวชภัณฑ์ที่ไม่ใช่ยา -->
+    <li class="sidebar-menu-divider mt-3 mb-1 text-uppercase grp-toggle" data-group="nondrug" title="เวชภัณฑ์ที่ไม่ใช่ยา" role="button" tabindex="0" onclick="toggleSidebarGroup('nondrug')" onkeydown="if(event.key==='Enter')toggleSidebarGroup('nondrug')"><span class="grp-label"><i class="ri-first-aid-kit-line grp-ico"></i><span class="grp-label-text"><span class="mod-dot" style="background:#c4320a"></span> เวชภัณฑ์ที่ไม่ใช่ยา</span></span><i class="ri-arrow-down-s-line grp-chev"></i></li>
+    <li class="sidebar-menu-item active-setting" id="manuLi30" data-group="nondrug"><a role="button" onclick="openModule('nondrug',2)"><i
+          class="ri-first-aid-kit-line sidebar-menu-item-icon"></i> เบิกวัสดุ</a></li>
+    <li class="sidebar-menu-item active-setting" id="manuLi31" data-group="nondrug"><a role="button" onclick="openModule('nondrug',3)"><i
+          class="ri-draft-line sidebar-menu-item-icon"></i> อนุมัติการเบิก <span class="badge close-button"
+          id="countingMaterialApp30">0</span></a></li>
+    <li class="sidebar-menu-item active-setting" id="manuLi32" data-group="nondrug"><a role="button" onclick="openModule('nondrug',4)"><i
+          class="ri-database-2-line sidebar-menu-item-icon"></i> ข้อมูลการเบิก</a></li>
+    <li class="sidebar-menu-item active-setting" id="manuLi33" data-group="nondrug"><a role="button" onclick="openModule('nondrug',5)"><i
+          class="ri-inbox-archive-line sidebar-menu-item-icon"></i> จัดการคลังวัสดุ</a></li>
+
+    <li class="sidebar-menu-divider mt-3 mb-1 text-uppercase grp-toggle" data-group="setting" title="ตั้งค่าระบบ" role="button" tabindex="0" onclick="toggleSidebarGroup('setting')" onkeydown="if(event.key==='Enter')toggleSidebarGroup('setting')"><span class="grp-label"><i class="ri-settings-3-line grp-ico"></i><span class="grp-label-text">SETTING</span></span><i class="ri-arrow-down-s-line grp-chev"></i></li>
+    <li class="sidebar-menu-item active-setting" id="manuLi6" data-group="setting"><a role="button" onclick="changePage(6)"><i
+          class="ri-group-line sidebar-menu-item-icon"></i> ข้อมูลผู้ใช้งาน</a></li>
+    <li class="sidebar-menu-item active-setting" id="manuLi7" data-group="setting"><a role="button" data-bs-target="#settingSystemModal2"
+        data-bs-toggle="modal"><i class="ri-settings-2-line sidebar-menu-item-icon"></i> ตั้งค่าระบบ</a></li>
+    <li class="sidebar-menu-item active-setting" id="manuLi8" data-group="setting"><a role="button" data-bs-target="#settingSystemModal1"
+        data-bs-toggle="modal"><i class="ri-user-settings-line sidebar-menu-item-icon"></i> ตั้งค่าสิทธิ์</a></li>
+    <li class="sidebar-menu-item active-setting" id="manuLi10" data-group="setting"><a role="button"
+        onclick="openAddSettingModal('Agency')"><i class="ri-group-line sidebar-menu-item-icon"></i> ตั้งค่าหน่วยงาน</a>
+    </li>
+    <li class="sidebar-menu-item active-setting" id="manuLi11" data-group="setting"><a role="button"
+        onclick="openAddSettingModal('Department')"><i class="ri-team-line sidebar-menu-item-icon"></i> ตั้งค่าฝ่าย</a>
+    </li>
+    <li class="sidebar-menu-item active-setting" id="manuLi12" data-group="setting"><a role="button"
+        onclick="openAddSettingModal('Category')"><i class="ri-file-list-2-line sidebar-menu-item-icon"></i>
+        ตั้งค่าหมวดหมู่</a></li>
+    <li class="sidebar-menu-item active-setting" id="manuLi13" data-group="setting"><a role="button" onclick="openAddSettingModal('Unit')"><i
+          class="ri-shopping-basket-2-line sidebar-menu-item-icon"></i> ตั้งค่าหน่วยนับ</a></li>
+
+    <li class="sidebar-menu-item active-close"><a role="button" data-bs-target="#logoutModal" data-bs-toggle="modal"><i
+          class="ri-logout-box-line sidebar-menu-item-icon"></i> ออกจากระบบ</a></li>
+  </ul>
+</div>

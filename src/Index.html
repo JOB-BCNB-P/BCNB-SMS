@@ -1,0 +1,65 @@
+<!DOCTYPE html>
+<html lang="en">
+
+<head>
+  <meta charset="UTF-8">
+  <meta http-equiv="X-UA-Compatible" content="IE=edge">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/signature_pad/1.5.3/signature_pad.min.js"></script>
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/signature_pad/4.1.4/signature_pad.umd.min.js"></script>
+  <?!= include ('CS/css') ?>
+  <?!= include ('CS/darkmode') ?>
+  <title>BCNB-SMS</title>
+</head>
+
+<body>
+
+  <?!= include ('page/00_FormLogin') ?>
+
+  <section id="dashboardPage" style="display:none">
+    <?!= include ('page/Sidebar') ?>
+    <div class="sidebar-overlay"></div>
+
+    <main class="bg-light">
+      <div class="p-2">
+        <?!= include ('page/Navbar') ?>
+
+        <section id="page1">
+          <?!= include ('page/01_Home') ?>
+        </section>
+
+        <section id="page2" style="display:none">
+          <div class="module-banner" data-mod-banner></div>
+          <?!= include ('page/02_MaterialDB') ?>
+        </section>
+
+        <section id="page3" style="display:none">
+          <div class="module-banner" data-mod-banner></div>
+          <?!= include ('page/03_MaterialApp') ?>
+        </section>
+
+        <section id="page4" style="display:none">
+          <div class="module-banner" data-mod-banner></div>
+          <?!= include ('page/04_Report') ?>
+        </section>
+
+        <section id="page5" style="display:none">
+          <div class="module-banner" data-mod-banner></div>
+          <?!= include ('page/05_ManageMaterialDB') ?>
+        </section>
+
+
+        <section id="page6" style="display:none">
+          <?!= include ('page/06_Users') ?>
+        </section>
+
+    </main>
+
+  </section>
+  <?!= include ('page/Modal') ?>
+  <?!= include ('page/Setting') ?>
+  <?!= include ('page/Register') ?>
+  <?!= include ('JS/JavaScript') ?>
+</body>
+
+</html>
