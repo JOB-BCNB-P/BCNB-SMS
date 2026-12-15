@@ -103,6 +103,16 @@ begin
                                                     then '' else coalesce(s.value,'') end) order by g.i)
               from generate_series(1,7) g(i) left join sms_settings s on s.position = g.i);
 
+  when 'publicItem' then
+    -- [QR] ข้อมูลสาธารณะของรายการเดียว (สแกน QR โดยไม่ต้องเข้าสู่ระบบ): รหัส ชื่อ คงเหลือ หน่วย คลัง สถานะ — ไม่มีราคา/ผู้เบิก
+    select * into m from sms_materials where lower(material_id) = lower(btrim(coalesce(args->>0,'')));
+    if not found then return 'null'::jsonb; end if;
+    return jsonb_build_object('id', m.material_id, 'name', m.material_name, 'qty', m.qty, 'unit', m.unit,
+      'module', m.module, 'picture', m.picture_url, 'active', m.is_active,
+      'expired', (m.expire_date is not null and m.expire_date <= sms_today()),
+      'low', (m.min_qty is not null and m.qty < m.min_qty),
+      'asof', to_char(now() at time zone 'Asia/Bangkok', 'FMDD/FMMM/YYYY HH24:MI'));
+
   when 'getMenuItems' then
     return coalesce((select jsonb_object_agg(menu_item, jsonb_build_object('SuperAdmin', super_admin, 'Admin', admin,
               'SuperUser', super_user, 'User', user_role, 'Student', student)) from sms_users_menu), '{}'::jsonb);

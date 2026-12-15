@@ -271,6 +271,44 @@
       }
     } catch (e) {}
   };
+  /** [QR] การ์ดข้อมูลสาธารณะ (ไม่ต้องเข้าสู่ระบบ): รหัส ชื่อ คงเหลือ */
+  var publicCard = function (id, box) {
+    if (typeof window.smsCall !== 'function') return;
+    smsCall('publicItem', id).then(function (it) {
+      if (!it) {
+        box.innerHTML = '<div class="alert alert-light border text-center py-2 mb-0" style="font-size:14px">🔍 ไม่พบรายการ <b>' + esc(id) + '</b></div>';
+        return;
+      }
+      var m = MOD[it.module] || MOD.office;
+      var qty = parseFloat(it.qty) || 0;
+      var color = qty <= 0 ? '#d92d20' : it.low ? '#dc6803' : m.color;
+      var chips = (!it.active ? '<span class="status warning me-1">⚠️ ไม่พร้อมใช้งาน</span>' : '') +
+        (qty <= 0 ? '<span class="status error me-1">❌ หมดสต็อก</span>' : it.low ? '<span class="status warning me-1">⬇️ ใกล้หมด</span>' : '') +
+        (it.expired ? '<span class="status error me-1">📅 หมดอายุ</span>' : '');
+      box.innerHTML =
+        '<div class="rounded-4 overflow-hidden border" style="background:var(--bs-body-bg);color:var(--bs-body-color);text-align:left">' +
+          '<div class="px-3 py-1" style="background:' + m.color + ';color:#fff;font-size:13px">📦 ' + esc(m.name) + '</div>' +
+          '<div class="p-3 d-flex gap-3 align-items-center">' +
+            (it.picture ? '<img src="' + esc(it.picture) + '" alt="" class="rounded-3 flex-shrink-0" style="width:96px;height:96px;object-fit:cover;background:var(--bs-tertiary-bg)">' : '') +
+            '<div style="min-width:0">' +
+              '<div class="text-muted" style="font-size:12px">รหัส ' + esc(it.id) + '</div>' +
+              '<div class="fw-bold" style="font-size:17px;line-height:1.3">' + esc(it.name) + '</div>' +
+              (chips ? '<div class="mt-1">' + chips + '</div>' : '') +
+            '</div>' +
+          '</div>' +
+          '<div class="px-3 pb-3 text-center">' +
+            '<div class="text-muted" style="font-size:12px">คงเหลือ</div>' +
+            '<div style="font-size:38px;font-weight:700;line-height:1.1;color:' + color + '">' + fmt(qty) +
+              ' <span style="font-size:17px;font-weight:500">' + esc(it.unit) + '</span></div>' +
+            '<div class="text-muted" style="font-size:11px">ข้อมูล ณ ' + esc(it.asof) + '</div>' +
+          '</div>' +
+        '</div>' +
+        '<div class="text-center mt-2" style="font-size:13px;color:var(--grey-200)">ต้องการเบิก? เข้าสู่ระบบด้านล่าง ระบบจะเปิดรายการนี้ให้ต่อทันที</div>';
+    }, function () {
+      box.innerHTML = '<div class="alert alert-light border text-center py-2 mb-0" style="font-size:14px">📦 สแกนรายการ <b>' + esc(id) + '</b><br>เข้าสู่ระบบเพื่อดูยอดคงเหลือและเบิก</div>';
+    });
+  };
+
   var waitAndOpen = function () {
     var id = '';
     try { id = sessionStorage.getItem('smsPendingItem') || ''; } catch (e) {}
@@ -282,10 +320,10 @@
         if (form) {
           hint = document.createElement('div');
           hint.id = 'qrLoginHint';
-          hint.className = 'alert alert-light border text-center py-2 mb-3';
-          hint.style.fontSize = '14px';
-          hint.innerHTML = '📦 สแกนรายการ <b>' + esc(id) + '</b><br>เข้าสู่ระบบเพื่อดูยอดคงเหลือและเบิก';
+          hint.className = 'mb-3';
+          hint.innerHTML = '<div class="alert alert-light border text-center py-2 mb-0" style="font-size:14px">⏳ กำลังโหลดรายการ ' + esc(id) + '…</div>';
           form.insertBefore(hint, form.firstChild);
+          publicCard(id, hint);
         }
       }
       return setTimeout(waitAndOpen, 800);
