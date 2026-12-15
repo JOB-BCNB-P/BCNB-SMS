@@ -1820,10 +1820,11 @@ table tbody tr:hover {
 
   <title>BCNB-SMS</title>
   <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.45.4/dist/umd/supabase.min.js"></script>
-  <script src="js/config.js?v=202612150953"></script>
-  <script src="js/sms-api.js?v=202612150953"></script>
+  <script src="js/config.js?v=202612151007"></script>
+  <script src="js/sms-api.js?v=202612151007"></script>
   <script src="https://cdnjs.cloudflare.com/ajax/libs/qrcode-generator/1.4.4/qrcode.min.js"></script>
-  <script src="js/sms-qr.js?v=202612150953"></script>
+  <script src="js/sms-qr.js?v=202612151007"></script>
+  <script src="js/sms-qr-print.js?v=202612151007"></script>
 
 </head>
 
@@ -1994,6 +1995,8 @@ table tbody tr:hover {
           class="ri-database-2-line sidebar-menu-item-icon"></i> ข้อมูลการเบิก</a></li>
     <li class="sidebar-menu-item active-setting" id="manuLi5" data-group="office"><a role="button" onclick="openModule('office',5)"><i
           class="ri-inbox-archive-line sidebar-menu-item-icon"></i> จัดการคลังวัสดุ</a></li>
+    <li class="sidebar-menu-item active-setting" data-group="office" data-qr-for="manuLi5" style="display:none"><a role="button" onclick="smsQrPrint.open('office')"><i
+          class="ri-qr-code-line sidebar-menu-item-icon"></i> พิมพ์ป้าย QR</a></li>
 
     <!-- วัสดุวิทยาศาสตร์การแพทย์ -->
     <li class="sidebar-menu-divider mt-3 mb-1 text-uppercase grp-toggle" data-group="medsci" title="วัสดุวิทยาศาสตร์การแพทย์" role="button" tabindex="0" onclick="toggleSidebarGroup('medsci')" onkeydown="if(event.key==='Enter')toggleSidebarGroup('medsci')"><span class="grp-label"><i class="ri-flask-line grp-ico"></i><span class="grp-label-text"><span class="mod-dot" style="background:#0e9384"></span> วัสดุวิทยาศาสตร์การแพทย์</span></span><i class="ri-arrow-down-s-line grp-chev"></i></li>
@@ -2006,6 +2009,8 @@ table tbody tr:hover {
           class="ri-database-2-line sidebar-menu-item-icon"></i> ข้อมูลการเบิก</a></li>
     <li class="sidebar-menu-item active-setting" id="manuLi23" data-group="medsci"><a role="button" onclick="openModule('medsci',5)"><i
           class="ri-inbox-archive-line sidebar-menu-item-icon"></i> จัดการคลังวัสดุ</a></li>
+    <li class="sidebar-menu-item active-setting" data-group="medsci" data-qr-for="manuLi23" style="display:none"><a role="button" onclick="smsQrPrint.open('medsci')"><i
+          class="ri-qr-code-line sidebar-menu-item-icon"></i> พิมพ์ป้าย QR</a></li>
 
     <!-- เวชภัณฑ์ที่ไม่ใช่ยา -->
     <li class="sidebar-menu-divider mt-3 mb-1 text-uppercase grp-toggle" data-group="nondrug" title="เวชภัณฑ์ที่ไม่ใช่ยา" role="button" tabindex="0" onclick="toggleSidebarGroup('nondrug')" onkeydown="if(event.key==='Enter')toggleSidebarGroup('nondrug')"><span class="grp-label"><i class="ri-first-aid-kit-line grp-ico"></i><span class="grp-label-text"><span class="mod-dot" style="background:#c4320a"></span> เวชภัณฑ์ที่ไม่ใช่ยา</span></span><i class="ri-arrow-down-s-line grp-chev"></i></li>
@@ -2018,6 +2023,8 @@ table tbody tr:hover {
           class="ri-database-2-line sidebar-menu-item-icon"></i> ข้อมูลการเบิก</a></li>
     <li class="sidebar-menu-item active-setting" id="manuLi33" data-group="nondrug"><a role="button" onclick="openModule('nondrug',5)"><i
           class="ri-inbox-archive-line sidebar-menu-item-icon"></i> จัดการคลังวัสดุ</a></li>
+    <li class="sidebar-menu-item active-setting" data-group="nondrug" data-qr-for="manuLi33" style="display:none"><a role="button" onclick="smsQrPrint.open('nondrug')"><i
+          class="ri-qr-code-line sidebar-menu-item-icon"></i> พิมพ์ป้าย QR</a></li>
 
     <li class="sidebar-menu-divider mt-3 mb-1 text-uppercase grp-toggle" data-group="setting" title="ตั้งค่าระบบ" role="button" tabindex="0" onclick="toggleSidebarGroup('setting')" onkeydown="if(event.key==='Enter')toggleSidebarGroup('setting')"><span class="grp-label"><i class="ri-settings-3-line grp-ico"></i><span class="grp-label-text">SETTING</span></span><i class="ri-arrow-down-s-line grp-chev"></i></li>
     <li class="sidebar-menu-item active-setting" id="manuLi6" data-group="setting"><a role="button" onclick="changePage(6)"><i
@@ -5917,7 +5924,8 @@ const openQrLabelPreview = (rowsToPrint) => {
   setTimeout(() => renderBarcodePreview(), 300);
 };
 
-const printAllBarcodes = () => openQrLabelPreview(allDataMaterial);
+// เปิดเมนู "พิมพ์ป้าย QR" (เลือกได้หลายรายการ/ทั้งชั้นวาง)
+const printAllBarcodes = () => smsQrPrint.open(currentModule, allDataMaterial.map(r => r[0]));
 
 const printSelectedBarcodes = () => {
   updateSelectedCodes();
@@ -5927,7 +5935,7 @@ const printSelectedBarcodes = () => {
     createToast("⚠️ กรุณาเลือกรายการที่ต้องการพิมพ์ป้าย QR", 0);
     return;
   }
-  openQrLabelPreview(rowsToPrint);
+  smsQrPrint.open(currentModule, rowsToPrint.map(r => r[0]));
 };
 
 const updateAllQty = () => {
@@ -8374,6 +8382,7 @@ const getSearchMaterial = (codeID) => {
                 }
             }
         }
+        if (window.smsQrPrint) smsQrPrint.syncMenu();   // [QR] เมนูพิมพ์ป้าย QR ตามสิทธิ์จัดการคลัง
         syncSidebarGroups();
     }
 

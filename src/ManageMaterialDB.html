@@ -306,7 +306,8 @@ const openQrLabelPreview = (rowsToPrint) => {
   setTimeout(() => renderBarcodePreview(), 300);
 };
 
-const printAllBarcodes = () => openQrLabelPreview(allDataMaterial);
+// เปิดเมนู "พิมพ์ป้าย QR" (เลือกได้หลายรายการ/ทั้งชั้นวาง)
+const printAllBarcodes = () => smsQrPrint.open(currentModule, allDataMaterial.map(r => r[0]));
 
 const printSelectedBarcodes = () => {
   updateSelectedCodes();
@@ -316,7 +317,7 @@ const printSelectedBarcodes = () => {
     createToast("⚠️ กรุณาเลือกรายการที่ต้องการพิมพ์ป้าย QR", 0);
     return;
   }
-  openQrLabelPreview(rowsToPrint);
+  smsQrPrint.open(currentModule, rowsToPrint.map(r => r[0]));
 };
 
 const updateAllQty = () => {
