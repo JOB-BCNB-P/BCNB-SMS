@@ -223,6 +223,8 @@
 
   /** พิมพ์ป้าย: items = [[row, จำนวนป้าย], ...] หรือรหัสวัสดุ [id, ...] */
   var printLabels = function (items, cols) {
+    // ใช้รูปแบบเดียวกับเมนู "พิมพ์ป้าย QR" (มีรูปรายการ) เมื่อสั่งพิมพ์ด้วยรหัสวัสดุ
+    if (window.smsQrPrint && (items || []).every(function (x) { return typeof x === 'string'; })) return smsQrPrint.printIds(items);
     var list = (items || []).map(function (x) {
       if (Array.isArray(x) && Array.isArray(x[0])) return x;
       var it = Array.isArray(x) ? x : findItem(x);

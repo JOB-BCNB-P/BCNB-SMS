@@ -11,9 +11,9 @@
     nondrug: { name: 'เวชภัณฑ์ที่ไม่ใช่ยา', color: '#c4320a', stock: 'manuLi33' }
   };
   var SIZES = {
-    lg: { name: 'ป้ายชั้นวาง (ใหญ่)', cols: 2, rows: 5, qr: 34, cell: 8, nm: 15, desc: '2 × 5 = 10 ป้าย/หน้า · อ่านง่ายจากระยะไกล' },
-    md: { name: 'มาตรฐาน', cols: 3, rows: 8, qr: 24, cell: 6, nm: 11.5, desc: '3 × 8 = 24 ป้าย/หน้า' },
-    sm: { name: 'สติกเกอร์เล็ก', cols: 4, rows: 10, qr: 17, cell: 5, nm: 9, desc: '4 × 10 = 40 ป้าย/หน้า · แปะกล่อง/ตัวสินค้า' }
+    lg: { name: 'ป้ายชั้นวาง (ใหญ่)', cols: 2, rows: 5, qr: 34, pic: 26, cell: 8, nm: 15, desc: '2 × 5 = 10 ป้าย/หน้า · อ่านง่ายจากระยะไกล' },
+    md: { name: 'มาตรฐาน', cols: 3, rows: 8, qr: 22, pic: 15, cell: 6, nm: 11.5, desc: '3 × 8 = 24 ป้าย/หน้า' },
+    sm: { name: 'สติกเกอร์เล็ก', cols: 4, rows: 10, qr: 16, pic: 11, cell: 5, nm: 9, desc: '4 × 10 = 40 ป้าย/หน้า · แปะกล่อง/ตัวสินค้า' }
   };
   var NOLOC = '(ไม่ระบุที่เก็บ)';
   var esc = function (s) {
@@ -22,9 +22,9 @@
     });
   };
   var S = { mod: 'office', sel: {}, q: '', cat: '', loc: '', size: 'lg',
-    opt: { name: true, loc: true, unit: true, price: false, pic: false, head: true, split: true } };
-  try { var saved = JSON.parse(localStorage.getItem('smsQrPrint') || '{}'); if (saved.size) S.size = saved.size; if (saved.opt) Object.assign(S.opt, saved.opt); } catch (e) {}
-  var save = function () { try { localStorage.setItem('smsQrPrint', JSON.stringify({ size: S.size, opt: S.opt })); } catch (e) {} };
+    opt: { name: true, loc: true, unit: true, price: false, pic: true, head: true, split: true } };
+  try { var saved = JSON.parse(localStorage.getItem('smsQrPrint2') || '{}'); if (saved.size) S.size = saved.size; if (saved.opt) Object.assign(S.opt, saved.opt); } catch (e) {}
+  var save = function () { try { localStorage.setItem('smsQrPrint2', JSON.stringify({ size: S.size, opt: S.opt })); } catch (e) {} };
 
   var allRows = function () { try { return rawDataMaterial || []; } catch (e) { return []; } };
   var can = function (mod) { var el = document.getElementById(MOD[mod].stock); return !!el && el.style.display !== 'none'; };
@@ -44,7 +44,7 @@
       '.qhead{grid-column:1/-1;font:700 13pt Sarabun,Prompt,sans-serif;color:#111;border-bottom:2px solid #111;padding:1mm 0;margin-top:1mm}' +
       '.qlbl{display:flex;gap:2.5mm;align-items:center;border:1px dashed #9aa4b2;border-radius:2mm;padding:2.5mm;break-inside:avoid;page-break-inside:avoid;background:#fff;color:#111;overflow:hidden}' +
       '.qlbl .qr{width:' + z.qr + 'mm;height:' + z.qr + 'mm;image-rendering:pixelated;flex-shrink:0}' +
-      '.qlbl .pic{width:' + Math.round(z.qr * 0.7) + 'mm;height:' + Math.round(z.qr * 0.7) + 'mm;object-fit:cover;border-radius:1.5mm;flex-shrink:0}' +
+      '.qlbl .pic{width:' + z.pic + 'mm;height:' + z.pic + 'mm;object-fit:cover;border-radius:1.5mm;flex-shrink:0;border:1px solid #e3e7ee;background:#f4f6f9}' +
       '.qlbl .tx{min-width:0;font-family:Sarabun,Prompt,sans-serif;line-height:1.22}' +
       '.qlbl .nm{font-weight:700;font-size:' + z.nm + 'pt;overflow:hidden;display:-webkit-box;-webkit-line-clamp:' + (sz === 'sm' ? 2 : 3) + ';-webkit-box-orient:vertical}' +
       '.qlbl .id{font-size:' + (z.nm * 0.72).toFixed(1) + 'pt}.qlbl .sm{font-size:' + (z.nm * 0.66).toFixed(1) + 'pt;color:#444}' +
@@ -56,7 +56,7 @@
     var z = SIZES[S.size], o = S.opt, m = MOD[r[14]] || MOD.office;
     return '<div class="qlbl">' +
       '<img class="qr" src="' + smsQr.dataUrl(smsQr.url(r[0]), z.cell) + '" alt="">' +
-      (o.pic && r[12] ? '<img class="pic" src="' + esc(r[12]) + '" alt="" referrerpolicy="no-referrer">' : '') +
+      (o.pic && r[12] ? '<img class="pic" src="' + esc(r[12]) + '" alt="" referrerpolicy="no-referrer" onerror="this.style.visibility=\'hidden\'">' : '') +
       '<div class="tx">' +
         (o.name ? '<div class="nm">' + esc(r[2]) + '</div>' : '') +
         '<div class="id">' + esc(r[0]) + (o.unit && r[4] ? ' · ' + esc(r[4]) : '') + '</div>' +
@@ -243,8 +243,21 @@
       '<link href="https://fonts.googleapis.com/css2?family=Sarabun:wght@400;700&display=swap" rel="stylesheet">' +
       '<style>@page{size:A4;margin:8mm}body{margin:0}' + CSS(S.size) + '</style></head><body>' +
       '<div class="qsheet">' + sheetHtml(0).html + '</div>' +
-      '<script>window.onload=function(){setTimeout(function(){window.print()},500)}<\/script></body></html>');
+      '<script>(function(){var go=function(){setTimeout(function(){window.print()},300)};' +
+      'var im=[].slice.call(document.images),n=im.length,t=setTimeout(go,8000);if(!n){clearTimeout(t);return window.onload=go;}' +
+      'var one=function(){if(--n<=0){clearTimeout(t);go();}};im.forEach(function(i){if(i.complete)one();else{i.onload=one;i.addEventListener(\'error\',one);}});})()<\/script></body></html>');
     w.document.close();
+  };
+
+  /** พิมพ์ทันทีตามรูปแบบที่ตั้งไว้ล่าสุด (ใช้กับปุ่มพิมพ์ป้ายของรายการเดียว) */
+  var printIds = function (ids) {
+    var rs = allRows().filter(function (r) { return ids.indexOf(r[0]) > -1; });
+    if (!rs.length) { createToast('⚠️ ไม่พบรายการ', 0); return; }
+    var keep = { mod: S.mod, sel: S.sel[rs[0][14] || 'office'] };
+    S.mod = MOD[rs[0][14]] ? rs[0][14] : 'office';
+    S.sel[S.mod] = {}; rs.forEach(function (r) { S.sel[S.mod][r[0]] = 1; });
+    print();
+    S.sel[S.mod] = keep.sel || {}; S.mod = keep.mod;
   };
 
   var open = function (mod, preselect) {
@@ -265,7 +278,7 @@
   };
 
   window.smsQrPrint = {
-    open: open, syncMenu: syncMenu,
+    open: open, syncMenu: syncMenu, printIds: printIds,
     _mod: function (k) { S.mod = k; S.loc = ''; S.cat = ''; mods(); filters(); list(); },
     _tog: function (id, on) { if (on) sel()[id] = sel()[id] || 1; else delete sel()[id]; list(); },
     _n: function (id, v) { sel()[id] = Math.max(1, Math.min(99, parseInt(v, 10) || 1)); summary(); },
