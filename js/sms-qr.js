@@ -117,7 +117,10 @@
       '</div>' +
       '<div class="p-3">' +
         '<div class="d-flex gap-3 align-items-start">' +
-          '<img src="' + esc(it[12]) + '" alt="" class="rounded-3 flex-shrink-0" style="width:96px;height:96px;object-fit:cover;background:var(--bs-tertiary-bg)">' +
+          '<div class="position-relative flex-shrink-0">' +
+            '<img src="' + esc(it[12]) + '" alt="" class="rounded-3" style="width:96px;height:96px;object-fit:cover;background:var(--bs-tertiary-bg)">' +
+            (canStock ? '<button type="button" class="btn btn-sm position-absolute bottom-0 end-0 m-1 rounded-circle shadow" style="background:#fff;color:#111;width:32px;height:32px;padding:0" onclick="smsQr._photo()" title="ถ่ายรูปรายการ"><i class="fa-solid fa-camera"></i></button>' : '') +
+          '</div>' +
           '<div class="flex-grow-1" style="min-width:0">' +
             '<div class="fw-bold" style="font-size:18px;line-height:1.3">' + esc(it[2]) + '</div>' +
             '<div class="text-muted" style="font-size:13px">รหัส ' + esc(it[0]) + ' · ' + esc(it[1]) + '</div>' +
@@ -153,6 +156,7 @@
             '<span class="text-muted" style="font-size:12px">สแกนอีกครั้งเพื่อ<br>ดูยอดล่าสุด</span></div>' +
           '<div class="d-flex gap-1">' +
             '<button class="btn btn-sm clear-button" onclick="openQrScanner()" title="สแกนรายการถัดไป"><i class="fa-solid fa-qrcode"></i> สแกนต่อ</button>' +
+            (canStock ? '<button class="btn btn-sm upload-button" onclick="smsQr._photo()" title="ถ่ายรูปรายการ"><i class="fa-solid fa-camera"></i> ถ่ายรูป</button>' : '') +
             (canStock ? '<button class="btn btn-sm clear-button" onclick="smsQr.printLabels([\'' + esc(it[0]) + '\'])" title="พิมพ์ป้าย QR"><i class="fa-solid fa-print"></i></button>' : '') +
           '</div>' +
         '</div>' +
@@ -345,12 +349,56 @@
     });
   };
 
+  // ---------- 📷 ถ่ายรูปรายการ (ผู้มีสิทธิ์จัดการคลัง) ----------
+  /** ย่อรูปจากกล้องให้ไม่เกิน 1280px (JPEG) ก่อนอัปโหลด — ประหยัดเน็ตมือถือและพื้นที่ Drive */
+  var shrink = function (file, max) {
+    return new Promise(function (res, rej) {
+      var url = URL.createObjectURL(file), img = new Image();
+      img.onload = function () {
+        var k = Math.min(1, max / Math.max(img.naturalWidth, img.naturalHeight));
+        var c = document.createElement('canvas');
+        c.width = Math.round(img.naturalWidth * k); c.height = Math.round(img.naturalHeight * k);
+        c.getContext('2d').drawImage(img, 0, 0, c.width, c.height);
+        URL.revokeObjectURL(url);
+        res(c.toDataURL('image/jpeg', 0.85));
+      };
+      img.onerror = function () { URL.revokeObjectURL(url); rej(new Error('อ่านไฟล์รูปไม่ได้')); };
+      img.src = url;
+    });
+  };
+  var photo = function () {
+    var it = findItem(state.id);
+    if (!it) return;
+    var inp = document.createElement('input');
+    inp.type = 'file'; inp.accept = 'image/*'; inp.setAttribute('capture', 'environment');
+    inp.onchange = function () {
+      var f = inp.files && inp.files[0];
+      if (!f) return;
+      if (!/^image\//.test(f.type)) { createToast('⚠️ กรุณาเลือกไฟล์รูปภาพ', 0); return; }
+      $("#customLoader").show();
+      shrink(f, 1280).then(function (dataUrl) {
+        google.script.run.withSuccessHandler(function (url) {
+          $("#customLoader").hide();
+          var row = findItem(state.id);
+          if (row && url) row[12] = url;
+          render();
+          createToast('📷 บันทึกรูปรายการ ' + it[0] + ' แล้ว', 1);
+          if (typeof showGetDataMaterial === 'function') Promise.resolve(showGetDataMaterial()).then(render, function () {});
+        }).withFailureHandler(function (e) {
+          $("#customLoader").hide();
+          createToast('❌ ' + (e && e.message ? e.message : e), 0);
+        }).setMaterialPicture(it[0], dataUrl);
+      }, function (e) { $("#customLoader").hide(); createToast('❌ ' + e.message, 0); });
+    };
+    inp.click();
+  };
+
   window.smsQr = {
     url: itemUrl, dataUrl: qrDataUrl, img: qrImg, parse: parseCode,
     openItem: openItem, handleScan: handleScan, printLabels: printLabels, renderPreview: renderPreview, renderAll: renderAll,
     _step: function (d) { state.qty = Math.min(state.max, Math.max(1, (parseInt(state.qty, 10) || 1) + d)); var el = document.getElementById('qrItemQty'); if (el) el.value = state.qty; },
     _set: function (v) { state.qty = Math.min(state.max, Math.max(1, parseInt(v, 10) || 1)); var el = document.getElementById('qrItemQty'); if (el) el.value = state.qty; },
-    _add: add
+    _add: add, _photo: photo
   };
 
   pendingFromUrl();

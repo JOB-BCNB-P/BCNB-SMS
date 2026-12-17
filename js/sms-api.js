@@ -102,6 +102,10 @@
       var go = (o.check !== '' && o.imageDataUrl) ? upload('img', o.imageDataUrl, o.filetype, o.filename) : Promise.resolve('');
       return go.then(function (u) { o.uploadedUrl = u; return [strip(o)]; });
     },
+    // [QR] ถ่ายรูปรายการ: args = [รหัสวัสดุ, dataUrl] → อัปโหลดเข้า Drive ก่อน แล้วส่งเฉพาะลิงก์
+    setMaterialPicture: function (a) {
+      return upload('img', a[1], 'image/jpeg', 'รูปวัสดุ ' + a[0] + '.jpg').then(function (u) { return [a[0], u]; });
+    },
     saveUploadSig: function (a) {
       var o = Object.assign({}, a[0]);
       var go = o.signatureCanvas ? upload('img', o.signatureCanvas, o.filetype, 'ลายเซ็น ' + (o.codeName || '')) : Promise.resolve('');
