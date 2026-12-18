@@ -366,31 +366,54 @@
       img.src = url;
     });
   };
+  /* หมายเหตุ: iPhone/Safari ไม่ส่งเหตุการณ์ change ให้ <input type=file> ที่ไม่ได้อยู่ในหน้า
+     จึงใช้ช่องเลือกไฟล์ถาวรที่ซ่อนอยู่ในหน้า (รูปไม่ขึ้นหลังถ่ายบนมือถือบางรุ่น) */
+  var photoInput = function () {
+    var el = document.getElementById('qrPhotoInput');
+    if (el) return el;
+    el = document.createElement('input');
+    el.type = 'file'; el.accept = 'image/*'; el.id = 'qrPhotoInput';
+    el.setAttribute('capture', 'environment');
+    el.style.cssText = 'position:fixed;left:-9999px;width:1px;height:1px;opacity:0';
+    document.body.appendChild(el);
+    el.addEventListener('change', function () {
+      var f = el.files && el.files[0];
+      var id = el.dataset.item;
+      el.value = '';                      // เลือกรูปเดิมซ้ำได้ / ถ่ายใหม่ได้ทันที
+      if (f && id) uploadPhoto(id, f);
+    });
+    return el;
+  };
+  var busy = false;
+  var uploadPhoto = function (id, f) {
+    if (f.type && !/^image\//.test(f.type)) { createToast('⚠️ กรุณาเลือกไฟล์รูปภาพ', 0); return; }
+    if (busy) return;
+    busy = true;
+    var done = function () { busy = false; $("#customLoader").hide(); };
+    $("#customLoader").show();
+    createToast('⏳ กำลังอัปโหลดรูป ' + id + '…', 2, 4000);
+    var timer = setTimeout(function () { if (busy) { done(); createToast('❌ อัปโหลดรูปใช้เวลานานเกินไป กรุณาลองใหม่ (ตรวจสัญญาณอินเทอร์เน็ต)', 0); } }, 90000);
+    shrink(f, 1280).then(function (dataUrl) {
+      google.script.run.withSuccessHandler(function (url) {
+        clearTimeout(timer); done();
+        var row = findItem(id);
+        if (row && url) row[12] = url;
+        if (state.id === id) render();
+        createToast('📷 บันทึกรูปรายการ ' + id + ' แล้ว', 1);
+        if (typeof showGetDataMaterial === 'function') Promise.resolve(showGetDataMaterial()).then(function () { if (state.id === id) render(); }, function () {});
+      }).withFailureHandler(function (e) {
+        clearTimeout(timer); done();
+        createToast('❌ อัปโหลดรูปไม่สำเร็จ: ' + (e && e.message ? e.message : e), 0, 10000);
+        console.error('[BCNB-SMS] upload photo', e);
+      }).setMaterialPicture(id, dataUrl);
+    }, function (e) { clearTimeout(timer); done(); createToast('❌ ' + e.message, 0); });
+  };
   var photo = function () {
     var it = findItem(state.id);
     if (!it) return;
-    var inp = document.createElement('input');
-    inp.type = 'file'; inp.accept = 'image/*'; inp.setAttribute('capture', 'environment');
-    inp.onchange = function () {
-      var f = inp.files && inp.files[0];
-      if (!f) return;
-      if (!/^image\//.test(f.type)) { createToast('⚠️ กรุณาเลือกไฟล์รูปภาพ', 0); return; }
-      $("#customLoader").show();
-      shrink(f, 1280).then(function (dataUrl) {
-        google.script.run.withSuccessHandler(function (url) {
-          $("#customLoader").hide();
-          var row = findItem(state.id);
-          if (row && url) row[12] = url;
-          render();
-          createToast('📷 บันทึกรูปรายการ ' + it[0] + ' แล้ว', 1);
-          if (typeof showGetDataMaterial === 'function') Promise.resolve(showGetDataMaterial()).then(render, function () {});
-        }).withFailureHandler(function (e) {
-          $("#customLoader").hide();
-          createToast('❌ ' + (e && e.message ? e.message : e), 0);
-        }).setMaterialPicture(it[0], dataUrl);
-      }, function (e) { $("#customLoader").hide(); createToast('❌ ' + e.message, 0); });
-    };
-    inp.click();
+    var el = photoInput();
+    el.dataset.item = it[0];
+    el.click();
   };
 
   window.smsQr = {

@@ -1820,11 +1820,11 @@ table tbody tr:hover {
 
   <title>BCNB-SMS</title>
   <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.45.4/dist/umd/supabase.min.js"></script>
-  <script src="js/config.js?v=202612171305"></script>
-  <script src="js/sms-api.js?v=202612171305"></script>
+  <script src="js/config.js?v=202612181340"></script>
+  <script src="js/sms-api.js?v=202612181340"></script>
   <script src="https://cdnjs.cloudflare.com/ajax/libs/qrcode-generator/1.4.4/qrcode.min.js"></script>
-  <script src="js/sms-qr.js?v=202612171305"></script>
-  <script src="js/sms-qr-print.js?v=202612171305"></script>
+  <script src="js/sms-qr.js?v=202612181340"></script>
+  <script src="js/sms-qr-print.js?v=202612181340"></script>
 
 </head>
 
@@ -8291,7 +8291,11 @@ const getSearchMaterial = (codeID) => {
         updateAllDropdowns();
         showGetDataUsers();
         reviewdivprofile();
-        return loadingAPI().then(() => { $("#customLoader").hide(); });
+        return loadingAPI().then(() => {
+            $("#customLoader").hide();
+            // การ์ดหน้าหลัก (ต่ำกว่าเกณฑ์ขั้นต่ำ) ต้องคำนวณหลังโหลดข้อมูลวัสดุครบแล้ว
+            if (typeof renderHomeSummary === 'function') renderHomeSummary();
+        });
     };
 
     $(document).ready(function () {

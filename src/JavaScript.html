@@ -116,7 +116,11 @@
         updateAllDropdowns();
         showGetDataUsers();
         reviewdivprofile();
-        return loadingAPI().then(() => { $("#customLoader").hide(); });
+        return loadingAPI().then(() => {
+            $("#customLoader").hide();
+            // การ์ดหน้าหลัก (ต่ำกว่าเกณฑ์ขั้นต่ำ) ต้องคำนวณหลังโหลดข้อมูลวัสดุครบแล้ว
+            if (typeof renderHomeSummary === 'function') renderHomeSummary();
+        });
     };
 
     $(document).ready(function () {
