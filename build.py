@@ -23,7 +23,8 @@ head = ('  <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.45.
         f'  <script src="js/sms-api.js?v={ver}"></script>\n'
         '  <script src="https://cdnjs.cloudflare.com/ajax/libs/qrcode-generator/1.4.4/qrcode.min.js"></script>\n'
         f'  <script src="js/sms-qr.js?v={ver}"></script>\n'
-        f'  <script src="js/sms-qr-print.js?v={ver}"></script>\n')
+        f'  <script src="js/sms-qr-print.js?v={ver}"></script>\n'
+        f'  <script src="js/sms-list-print.js?v={ver}"></script>\n')
 html = html.replace('</title>', '</title>\n' + head, 1)
 (ROOT / 'index.html').write_text(html, encoding='utf-8')
 print('index.html', len(html.splitlines()), 'lines')

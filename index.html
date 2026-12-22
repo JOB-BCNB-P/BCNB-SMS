@@ -1820,11 +1820,12 @@ table tbody tr:hover {
 
   <title>BCNB-SMS</title>
   <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.45.4/dist/umd/supabase.min.js"></script>
-  <script src="js/config.js?v=202612181340"></script>
-  <script src="js/sms-api.js?v=202612181340"></script>
+  <script src="js/config.js?v=202612221245"></script>
+  <script src="js/sms-api.js?v=202612221245"></script>
   <script src="https://cdnjs.cloudflare.com/ajax/libs/qrcode-generator/1.4.4/qrcode.min.js"></script>
-  <script src="js/sms-qr.js?v=202612181340"></script>
-  <script src="js/sms-qr-print.js?v=202612181340"></script>
+  <script src="js/sms-qr.js?v=202612221245"></script>
+  <script src="js/sms-qr-print.js?v=202612221245"></script>
+  <script src="js/sms-list-print.js?v=202612221245"></script>
 
 </head>
 
@@ -5633,6 +5634,9 @@ const downloadOrder = async (orderID) => {
             </li>
             <li class="nav-item">
               <a type="button" class="nav-link custom-nav-link"  onclick="printSelectedBarcodes()">🖨️ พิมพ์ป้าย QR ที่เลือก </a>
+            </li>
+            <li class="nav-item">
+              <a type="button" class="nav-link custom-nav-link" onclick="smsListPrint.open()">📄 พิมพ์รายการวัสดุ </a>
             </li>
           </ul>
         </div>
