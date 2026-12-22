@@ -11,9 +11,9 @@
     nondrug: { name: 'เวชภัณฑ์ที่ไม่ใช่ยา', color: '#c4320a', stock: 'manuLi33' }
   };
   var SIZES = {
-    lg: { name: 'ป้ายชั้นวาง (ใหญ่)', cols: 2, rows: 5, qr: 34, pic: 26, cell: 8, nm: 15, desc: '2 × 5 = 10 ป้าย/หน้า · อ่านง่ายจากระยะไกล' },
-    md: { name: 'มาตรฐาน', cols: 3, rows: 8, qr: 22, pic: 15, cell: 6, nm: 11.5, desc: '3 × 8 = 24 ป้าย/หน้า' },
-    sm: { name: 'สติกเกอร์เล็ก', cols: 4, rows: 10, qr: 16, pic: 11, cell: 5, nm: 9, desc: '4 × 10 = 40 ป้าย/หน้า · แปะกล่อง/ตัวสินค้า' }
+    lg: { name: 'ป้ายชั้นวาง (ใหญ่)', cols: 2, rows: 5, qr: 34, pic: 30, cell: 8, nm: 15, desc: '2 × 5 = 10 ป้าย/หน้า · อ่านง่ายจากระยะไกล' },
+    md: { name: 'มาตรฐาน', cols: 3, rows: 8, qr: 22, pic: 19, cell: 6, nm: 11.5, desc: '3 × 8 = 24 ป้าย/หน้า' },
+    sm: { name: 'สติกเกอร์เล็ก', cols: 4, rows: 10, qr: 16, pic: 13, cell: 5, nm: 9, desc: '4 × 10 = 40 ป้าย/หน้า · แปะกล่อง/ตัวสินค้า' }
   };
   var NOLOC = '(ไม่ระบุที่เก็บ)';
   var esc = function (s) {
@@ -44,7 +44,7 @@
       '.qhead{grid-column:1/-1;font:700 13pt Sarabun,Prompt,sans-serif;color:#111;border-bottom:2px solid #111;padding:1mm 0;margin-top:1mm}' +
       '.qlbl{display:flex;gap:2.5mm;align-items:center;border:1px dashed #9aa4b2;border-radius:2mm;padding:2.5mm;break-inside:avoid;page-break-inside:avoid;background:#fff;color:#111;overflow:hidden}' +
       '.qlbl .qr{width:' + z.qr + 'mm;height:' + z.qr + 'mm;image-rendering:pixelated;flex-shrink:0}' +
-      '.qlbl .pic{width:' + z.pic + 'mm;height:' + z.pic + 'mm;object-fit:cover;border-radius:1.5mm;flex-shrink:0;border:1px solid #e3e7ee;background:#f4f6f9}' +
+      '.qlbl .pic{width:' + z.pic + 'mm;height:' + z.pic + 'mm;object-fit:contain;object-position:center;padding:.6mm;box-sizing:border-box;border-radius:1.5mm;flex-shrink:0;border:1px solid #e3e7ee;background:#fff}' +
       '.qlbl .tx{min-width:0;font-family:Sarabun,Prompt,sans-serif;line-height:1.22}' +
       '.qlbl .nm{font-weight:700;font-size:' + z.nm + 'pt;overflow:hidden;display:-webkit-box;-webkit-line-clamp:' + (sz === 'sm' ? 2 : 3) + ';-webkit-box-orient:vertical}' +
       '.qlbl .id{font-size:' + (z.nm * 0.72).toFixed(1) + 'pt}.qlbl .sm{font-size:' + (z.nm * 0.66).toFixed(1) + 'pt;color:#444}' +
@@ -188,7 +188,7 @@
       var on = !!s[r[0]];
       html += '<label class="d-flex align-items-center gap-2 px-2 py-1 border-bottom" style="cursor:pointer;' + (on ? 'background:rgba(46,107,240,.06)' : '') + '">' +
         '<input type="checkbox" class="form-check-input m-0 flex-shrink-0" ' + (on ? 'checked' : '') + ' onchange="smsQrPrint._tog(\'' + esc(r[0]) + '\',this.checked)">' +
-        '<img src="' + esc(r[12]) + '" alt="" loading="lazy" class="rounded-2 flex-shrink-0" style="width:34px;height:34px;object-fit:cover;background:var(--bs-tertiary-bg)">' +
+        '<img src="' + esc(r[12]) + '" alt="" loading="lazy" class="rounded-2 flex-shrink-0" style="width:34px;height:34px;object-fit:contain;background:#fff;border:1px solid var(--bs-border-color)">' +
         '<span class="flex-grow-1" style="min-width:0;font-size:14px;line-height:1.25"><b>' + esc(r[0]) + '</b> ' + esc(r[2]) +
           '<br><small class="text-muted">' + esc(r[1]) + ' · คงเหลือ ' + esc(r[3]) + ' ' + esc(r[4]) + (r[13] !== 'TRUE' ? ' · ⚠️ ปิดใช้งาน' : '') + '</small></span>' +
         (on ? '<span class="d-flex align-items-center gap-1 flex-shrink-0" onclick="event.preventDefault()" style="font-size:12px">×' +
