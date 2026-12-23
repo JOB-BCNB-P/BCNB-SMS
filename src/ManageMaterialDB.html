@@ -345,13 +345,38 @@ const printBarcodes = () => {
   smsQr.printLabels(previewDataBarcode, col);
 };
 
-document.addEventListener('DOMContentLoaded', (ev) => {
-  let input = document.querySelector('input[id="regisImgMaterial"]');
-  input.addEventListener('change', (ev) => {
-      if (input.files[0].type.indexOf("image/") > -1) {
-        let img = document.getElementById('regisImgMaterialPreview');
-        img.src = window.URL.createObjectURL(input.files[0]);
-      }
+// รูปวัสดุ: ย่อเป็น JPEG (ด้านยาวสุด 1280px) ทันทีที่เลือกไฟล์ — รูปจากมือถือขนาดใหญ่จะอัปโหลดได้เร็วและไม่ค้าง
+let matImgDataUrl = '';
+const shrinkImageFile = (file, max = 1280, q = 0.85) => new Promise((resolve, reject) => {
+  const url = URL.createObjectURL(file);
+  const im = new Image();
+  im.onload = () => {
+    const k = Math.min(1, max / Math.max(im.naturalWidth, im.naturalHeight));
+    const c = document.createElement('canvas');
+    c.width = Math.max(1, Math.round(im.naturalWidth * k)); c.height = Math.max(1, Math.round(im.naturalHeight * k));
+    const g = c.getContext('2d'); g.fillStyle = '#fff'; g.fillRect(0, 0, c.width, c.height); g.drawImage(im, 0, 0, c.width, c.height);
+    URL.revokeObjectURL(url); resolve(c.toDataURL('image/jpeg', q));
+  };
+  im.onerror = () => { URL.revokeObjectURL(url); reject(new Error('decode')); };
+  im.src = url;
+});
+document.addEventListener('DOMContentLoaded', () => {
+  const input = document.getElementById('regisImgMaterial');
+  if (!input) return;
+  input.setAttribute('accept', 'image/*');
+  input.addEventListener('click', () => { input.value = ''; });   // เลือกไฟล์เดิมซ้ำได้
+  input.addEventListener('change', async () => {
+    const f = input.files && input.files[0];
+    matImgDataUrl = '';
+    if (!f) return;
+    if (f.type && f.type.indexOf('image/') !== 0) { createToast('⚠️ กรุณาเลือกไฟล์รูปภาพ (JPG/PNG)', 3); input.value = ''; return; }
+    try {
+      matImgDataUrl = await shrinkImageFile(f);
+      document.getElementById('regisImgMaterialPreview').src = matImgDataUrl;
+    } catch (e) {
+      input.value = '';
+      createToast('⚠️ เปิดรูปนี้ไม่ได้ (เช่นไฟล์ HEIC ของ iPhone) กรุณาเลือกเป็น JPG/PNG หรือถ่ายด้วยปุ่ม 📷', 3, 8000);
+    }
   });
 });
 
@@ -375,18 +400,14 @@ const submitFormMaterial_DB = () => {
     module: currentModule
   };
 
-  if (!obj.datacheck) {
+  if (!matImgDataUrl) {
+    obj.datacheck = '';
     obj.imgMat = $("#regisImgMaterialPreview").attr("src");
   } else {
-    const imgElement = document.getElementById("regisImgMaterialPreview");
-    const canvas = document.createElement("canvas");
-    const context = canvas.getContext("2d");
-    canvas.width = imgElement.naturalWidth;
-    canvas.height = imgElement.naturalHeight;
-    context.drawImage(imgElement, 0, 0, imgElement.naturalWidth, imgElement.naturalHeight);
-    obj.imageDataUrl = canvas.toDataURL("image/png");
-    obj.filetype = "image/png";
-    obj.filename = obj.data2 || 'default';
+    obj.datacheck = 'new';
+    obj.imageDataUrl = matImgDataUrl;
+    obj.filetype = "image/jpeg";
+    obj.filename = (obj.data2 || 'default') + '.jpg';
   }
 
   if (!obj.data1 || !obj.data2 || !obj.data3 || !obj.data4 || !obj.data5 || !obj.data6 || !obj.data7) {
@@ -401,6 +422,9 @@ const submitFormMaterial_DB = () => {
       await showGetDataMaterial();
       $("#customLoader").hide();
       createToast("✅ บันทึกข้อมูลสำเร็จ", 1);
+    }).withFailureHandler(err => {
+      $("#customLoader").hide();
+      createToast("❌ บันทึกไม่สำเร็จ: " + (err && err.message ? err.message : err), 0, 10000);
     }).addDataMaterial(obj);
   } else {
     google.script.run.withSuccessHandler(async (res) => {
@@ -408,6 +432,9 @@ const submitFormMaterial_DB = () => {
       await showGetDataMaterial();
       $("#customLoader").hide();
       createToast("✅ แก้ไขข้อมูลสำเร็จ", 1);
+    }).withFailureHandler(err => {
+      $("#customLoader").hide();
+      createToast("❌ บันทึกไม่สำเร็จ: " + (err && err.message ? err.message : err), 0, 10000);
     }).updateDataMaterial(obj);
   }
 };
@@ -438,6 +465,7 @@ const editDataMat = (codeID) => {
   $('#dataMaterial9').val(rowIndex[9]);
   const dateExpire = formatDateForInput(rowIndex[10]);
   $('#dataMaterial10').val(dateExpire);
+  matImgDataUrl = ''; $('#regisImgMaterial').val('');
   $('#regisImgMaterialPreview').attr('src', rowIndex[12]);
 }
 
@@ -463,6 +491,7 @@ const delDataMat = (codeID) => {
 
 const closeFormMaterial_DB = () => {
   $('#addMaterial_DB')[0].reset();
+  matImgDataUrl = '';
   $('#regisMaterial_DBModal').modal('hide');
   document.getElementById('regisImgMaterialPreview').src = "https://img2.pic.in.th/pic/vsvds.png";
 }
